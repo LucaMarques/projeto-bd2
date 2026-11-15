@@ -5,7 +5,7 @@ Create or replace view
 		"Nome do participante", "Nome da competicao", "Data de entrada na competição", "Quantidade de hábitos realizados", 
 		"Quantidade de hábitos não realizados", "Total de pontos conquistados", "Total de pontos perdidos",
 		"Pontuação final")
-	as Select u.nome_usuario, c.nome_competicao, p.data_entrada, SUM(cd.qtd_habitos_cumpridos), 
+	AS Select u.nome_usuario, c.nome_competicao, p.data_entrada, SUM(cd.qtd_habitos_cumpridos), 
 				SUM(f.qtd_habitos_nao_realizados), SUM(cd.pontos_participante), 
 				SUM(f.pontos_perdidos), SUM(cd.pontos_participante) - COALESCE(SUM(f.pontos_perdidos), 0)
 		From usuario u join participacao p on u.codigo_usuario = p.codigo_usuario
@@ -19,5 +19,11 @@ Create or replace view
 
 
 -- Criar view robusta - LUCA
--- Criar view que permita inserção - MARI
 
+-- View que retorna leitura que possuem horas lidas maior que zero e permite inserções
+Create or replace view
+	leituraV("Código hábito", "Nome do livro", "Horas lidas") 
+	AS Select codigo_habito, nome_livro, horas_lidas
+		From leitura
+		Where horas_lidas > 0
+		With check option;
