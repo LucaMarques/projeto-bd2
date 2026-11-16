@@ -40,7 +40,14 @@ Select h.nome_habito AS "Hábito nunca realizado"
 From habito h left outer join execucao_habito eh on eh.codigo_habito = h.codigo_habito
 Where eh.codigo_habito IS NULL;
 
--- Falta 1 consultas com left/right/full outer join na cláusula FROM - LUCA
+-- (Lista os participantes e a quantidade de controles diários em cada competição, incluindo quem ainda não registrou atividades) 
+Select u.nome_usuario AS "Usuário", c.nome_competicao AS "Competição", COUNT(cd.codigo_controle_diario) AS "Quantidade de registros"
+From usuario u join participacao p on u.codigo_usuario = p.codigo_usuario
+               join competicao c on p.codigo_competicao = c.codigo_competicao
+               left outer join controle_diario cd on cd.codigo_usuario = p.codigo_usuario
+                                                   and cd.codigo_competicao = p.codigo_competicao
+Group by u.codigo_usuario, u.nome_usuario, c.codigo_competicao, c.nome_competicao
+Order by c.codigo_competicao, u.nome_usuario;
 
 -- (Calcula o total de horas exercitadas agrupado por categoria de exercício)
 Select ce.nome_categoria AS "Categoria de exercício", SUM(e.horas_exercitadas) AS "Total de horas dos exercícios"
@@ -80,7 +87,14 @@ Where u.codigo_usuario in (
 	)
 );
 
--- Falta 1 consulta que usem subqueries, sendo não correlacionada. - LUCA
+-- (Lista os usuários que possuem pelo menos uma falha registrada em alguma competição, usando subconsulta não correlacionada)
+Select u.nome_usuario AS "Usuário", u.email_usuario AS "Email"
+From usuario u
+Where u.codigo_usuario in (
+        Select cd.codigo_usuario
+        From controle_diario cd join falha f on f.codigo_controle_diario = cd.codigo_controle_diario
+)
+Order by u.nome_usuario;
 
 -- (Consulta a quantidade de hábitos de exercício por categoria)
 WITH total_exercicios AS (
@@ -92,11 +106,35 @@ Select ce.nome_categoria, t.quantidade
 From categoria_exercicio ce join total_exercicios t on ce.codigo_categoria = t.codigo_categoria
 Order by t.quantidade desc;
 
--- Falta 1 consulta com with - LUCA
+-- (Calcula as quantidades de realizações e não realizações e o percentual de cumprimento de cada hábito entre as execuções registradas)
+WITH resumo_habitos AS (
+    Select codigo_habito, COUNT(*) AS total_registros,
+           SUM(CASE WHEN habito_foi_realizado = TRUE THEN 1 ELSE 0 END) AS total_realizados,
+           SUM(CASE WHEN habito_foi_realizado = FALSE THEN 1 ELSE 0 END) AS total_nao_realizados
+    From execucao_habito
+    Group by codigo_habito
+)
+Select c.nome_competicao AS "Competição", h.nome_habito AS "Hábito",
+       COALESCE(r.total_realizados, 0) AS "Quantidade de realizações",
+       COALESCE(r.total_nao_realizados, 0) AS "Quantidade de não realizações",
+       ROUND(100.0 * r.total_realizados / NULLIF(r.total_registros, 0), 2) AS "Percentual de cumprimento"
+From habito h join competicao c on c.codigo_competicao = h.codigo_competicao
+              left outer join resumo_habitos r on r.codigo_habito = h.codigo_habito
+Order by c.codigo_competicao, h.nome_habito;
 
 -- Letra B
 -- Identifique 1 exemplos de consultas dentro do contexto da aplicação - MARI
--- Identifique 1 exemplos de consultas dentro do contexto da aplicação - LUCA
+-- (Exibe o histórico de falhas do usuário 1 na competição 1, incluindo falhas sem penalidade associada)
+Select u.nome_usuario AS "Usuário", c.nome_competicao AS "Competição", f.data_falha AS "Data da falha",
+       f.qtd_habitos_nao_realizados AS "Quantidade de hábitos não realizados", f.pontos_perdidos AS "Pontos perdidos",
+       pe.nome_penalidade AS "Penalidade", pe.descricao_penalidade AS "Descrição da penalidade"
+From usuario u join controle_diario cd on cd.codigo_usuario = u.codigo_usuario
+               join competicao c on c.codigo_competicao = cd.codigo_competicao
+               join falha f on f.codigo_controle_diario = cd.codigo_controle_diario
+               left outer join sancao s on s.codigo_falha = f.codigo_falha
+               left outer join penalidade pe on pe.codigo_penalidade = s.codigo_penalidade
+Where u.codigo_usuario = 1 AND c.codigo_competicao = 1
+Order by f.data_falha, f.codigo_falha, pe.codigo_penalidade;
 
 Select * From ranking_competicaoV;
 SELECT calcular_pontuacao_competicao(1, 1);
