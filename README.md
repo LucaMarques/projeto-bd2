@@ -59,14 +59,14 @@ Os registros das atividades podem ser realizados por meio de descrições textua
 
 ## Organização do projeto
 
-O SQL original foi separado sem alterar suas instruções ou comentários. Não foram adicionadas regras de negócio. As consultas de demonstração da view e da função estão no arquivo de consultas; a chamada de demonstração da procedure permanece junto de sua definição.
+O SQL original foi separado por assunto. Posteriormente, foram adicionadas consultas e índices e aplicadas as correções aprovadas, registradas em [corrigir.md](docs/corrigir.md). As consultas de demonstração da view e da função estão no arquivo de consultas; a chamada de demonstração da procedure permanece junto de sua definição.
 
 | Arquivo | Conteúdo |
 | --- | --- |
 | [01_tabelas.sql](sql/01_tabelas.sql) | Criação de tabelas e constraints; destino para futuras alterações (o original não contém ALTER TABLE) |
 | [02_inserts.sql](sql/02_inserts.sql) | Povoamento das tabelas |
 | [03_consultas.sql](sql/03_consultas.sql) | Consultas e exemplos de uso da view e da função |
-| [04_indices.sql](sql/04_indices.sql) | Comentários originais sobre índices ainda pendentes |
+| [04_indices.sql](sql/04_indices.sql) | Dois índices simples, um composto e sugestões comentadas |
 | [05_views.sql](sql/05_views.sql) | View de ranking e comentários de pendências |
 | [06_usuarios.sql](sql/06_usuarios.sql) | Comentários sobre usuários e permissões do PostgreSQL, ainda pendentes |
 | [07_funcoes.sql](sql/07_funcoes.sql) | Função de pontuação e comentários de pendências |
@@ -85,7 +85,9 @@ Os números organizam as categorias. Nesta etapa, somente os arquivos 01 e 02 s�
 
 ### Modelo lógico
 
-![Modelo lógico](docs/modelo-logico.jpeg)
+[modelo lógico atualizado](docs/modelo-logico.md)
+
+![Modelo lógico original](docs/modelo-logico.jpeg)
 
 ## Executar localmente
 
@@ -142,14 +144,12 @@ Além de remover o container e a rede, esse comando remove o volume e **apaga to
 ## Decisões de modelagem e escopo
 
 - **Pontuação:** a relação 1:1 com Controle_diario foi implementada por fusão das tabelas. Os campos de pontuação no controle diário são intencionais.
-- **Categorias de exercício:** o relacionamento é muitos para muitos: um exercício pode ter várias categorias e uma categoria pode ter vários exercícios. Classificacao_exercicio representa essa associação. A coluna de categoria diretamente em Exercicio será analisada em [corrigir.md](docs/corrigir.md).
+- **Categorias de exercício:** o relacionamento é muitos para muitos: um exercício pode ter várias categorias e uma categoria pode ter vários exercícios. Classificacao_exercicio representa essa associação. A coluna de categoria diretamente em Exercicio foi removida; os vínculos ficam exclusivamente na tabela associativa.
 - **Regras de penalidade:** regras_penalidade representa o número de exercícios necessários não realizados para caracterizar uma falha no dia. Não representa a quantidade de pontos perdidos por exercício.
 - **Comprovação:** a descrição textual é obrigatória e serve também como descrição da foto quando houver imagem. A estrutura atual está correta para essa decisão.
 - **Autenticação:** este é um projeto acadêmico local, sem autenticação real prevista. As senhas de exemplo serão mantidas como estão.
 
 Convites, validação do limite retroativo, penalidades automáticas e notificações por evento ficam para uma etapa futura da aplicação. A cobertura diária e os inserts serão analisados com calma nessa etapa.
-
-Os pontos técnicos ainda em análise, com os trechos atuais e sugestões de correção, estão em [corrigir.md](docs/corrigir.md). As sugestões não foram aplicadas aos arquivos SQL.
 
 ## Sugestão para uma interface web local
 

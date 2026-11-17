@@ -38,6 +38,7 @@ Where cd.registro_retroativo = TRUE;
 -- (Lista os hábitos que nunca foram executados em nenhum controle diário)
 Select h.nome_habito AS "Hábito nunca realizado"
 From habito h left outer join execucao_habito eh on eh.codigo_habito = h.codigo_habito
+                                             and eh.habito_foi_realizado = TRUE
 Where eh.codigo_habito IS NULL;
 
 -- (Lista os participantes e a quantidade de controles diários em cada competição, incluindo quem ainda não registrou atividades) 
@@ -78,7 +79,7 @@ Order by "Usuário";
 Select u.nome_usuario
 From usuario u
 Where u.codigo_usuario in (
-		Select cd.codigo_competicao
+		Select cd.codigo_usuario
 		From controle_diario cd
 		Where cd.pontos_participante > (
 			Select AVG(cd2.pontos_participante)

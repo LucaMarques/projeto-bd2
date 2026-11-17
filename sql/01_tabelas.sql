@@ -93,10 +93,8 @@ Create table Categoria_exercicio(
 Create table Exercicio(
 		codigo_habito INTEGER NOT NULL,
 		horas_exercitadas REAL NOT NULL,
-		codigo_categoria INTEGER NOT NULL,
 		CONSTRAINT pk_exercicio PRIMARY KEY(codigo_habito),
 		CONSTRAINT fk_exercicio_habito FOREIGN KEY(codigo_habito) REFERENCES Habito(codigo_habito),
-		CONSTRAINT fk_exercicio_categoria FOREIGN KEY(codigo_categoria) REFERENCES Categoria_exercicio(codigo_categoria),
 		CONSTRAINT ck_exercicio_horas CHECK (horas_exercitadas >= 0)
 );
 
@@ -140,6 +138,7 @@ Create table Justificativa(
 		descricao_justificativa VARCHAR(100) NOT NULL,
 		codigo_controle_diario INTEGER NOT NULL,
 		CONSTRAINT pk_justificativa PRIMARY KEY(codigo_justificativa),
+		CONSTRAINT uq_justificativa_controle UNIQUE(codigo_controle_diario),
 		CONSTRAINT fk_justificativa_controle FOREIGN KEY(codigo_controle_diario) REFERENCES Controle_diario(codigo_controle_diario)
 );
 
@@ -150,6 +149,7 @@ Create table Falha(
 		codigo_controle_diario INTEGER NOT NULL,
 		data_falha DATE NOT NULL,
 		CONSTRAINT pk_falha PRIMARY KEY(codigo_falha),
+		CONSTRAINT uq_falha_controle UNIQUE(codigo_controle_diario),
 		CONSTRAINT fk_falha_controle FOREIGN KEY(codigo_controle_diario) REFERENCES Controle_diario(codigo_controle_diario),
 		CONSTRAINT ck_falha_qtd CHECK (qtd_habitos_nao_realizados > 0),
 		CONSTRAINT ck_falha_pontos CHECK (pontos_perdidos >= 0)

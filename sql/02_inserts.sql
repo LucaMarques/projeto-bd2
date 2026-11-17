@@ -182,10 +182,10 @@ Insert into Categoria_exercicio(nome_categoria, descricao_categoria) VALUES
     ('Alongamento', 'Exercícios de flexibilidade e mobilidade.'),
     ('Esportes', 'Atividades esportivas em geral.');
 
-Insert into Exercicio(codigo_habito, horas_exercitadas, codigo_categoria) VALUES
-    (7, 1.0, 1),
-    (8, 1.5, 2),
-    (9, 0.5, 3);
+Insert into Exercicio(codigo_habito, horas_exercitadas) VALUES
+    (7, 1.0),
+    (8, 1.5),
+    (9, 0.5);
 
 Insert into Classificacao_exercicio(codigo_habito, codigo_categoria) VALUES
     (7, 1),
