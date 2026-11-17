@@ -139,3 +139,11 @@ Order by f.data_falha, f.codigo_falha, pe.codigo_penalidade;
 
 Select * From ranking_competicaoV;
 SELECT calcular_pontuacao_competicao(1, 1);
+
+-- (Exibe o desempenho dos participantes por competição)
+Select * From desempenho_participanteV
+Order by "Código da competição", "Pontuação final" DESC, "Código do usuário";
+
+-- (Calcula os pontos perdidos e o percentual de cumprimento do usuário 1 na competição 1)
+Select calcular_pontos_perdidos_competicao(1, 1);
+Select calcular_percentual_cumprimento(1, 1);

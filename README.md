@@ -67,9 +67,9 @@ O SQL original foi separado por assunto. Posteriormente, foram adicionadas consu
 | [02_inserts.sql](sql/02_inserts.sql) | Povoamento das tabelas |
 | [03_consultas.sql](sql/03_consultas.sql) | Consultas e exemplos de uso da view e da função |
 | [04_indices.sql](sql/04_indices.sql) | Dois índices simples, um composto e sugestões comentadas |
-| [05_views.sql](sql/05_views.sql) | View de ranking e comentários de pendências |
+| [05_views.sql](sql/05_views.sql) | Views de ranking, desempenho e leitura |
 | [06_usuarios.sql](sql/06_usuarios.sql) | Comentários sobre usuários e permissões do PostgreSQL, ainda pendentes |
-| [07_funcoes.sql](sql/07_funcoes.sql) | Função de pontuação e comentários de pendências |
+| [07_funcoes.sql](sql/07_funcoes.sql) | Funções de pontuação, pontos perdidos e percentual de cumprimento |
 | [08_procedures.sql](sql/08_procedures.sql) | Procedure de notificação e sua chamada de exemplo |
 | [09_triggers.sql](sql/09_triggers.sql) | Comentários originais sobre triggers ainda pendentes |
 | [compose.yaml](compose.yaml) | Instância local do PostgreSQL 18 |
