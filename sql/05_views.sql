@@ -1,4 +1,12 @@
 -- Letra d
+-- View que retorna leitura que possuem horas lidas maior que zero e permite inserções
+Create or replace view
+	leituraV("Código hábito", "Nome do livro", "Horas lidas") 
+	AS Select codigo_habito, nome_livro, horas_lidas
+		From leitura
+		Where horas_lidas > 0
+		With check option;
+
 -- View que retorna os usuários como ranking
 Create or replace view 
 	ranking_competicaoV(
@@ -50,11 +58,3 @@ Create or replace view
                                                             and rc.codigo_competicao = p.codigo_competicao
                         left outer join resumo_execucoes re on re.codigo_usuario = p.codigo_usuario
                                                             and re.codigo_competicao = p.codigo_competicao;
-
--- View que retorna leitura que possuem horas lidas maior que zero e permite inserções
-Create or replace view
-	leituraV("Código hábito", "Nome do livro", "Horas lidas") 
-	AS Select codigo_habito, nome_livro, horas_lidas
-		From leitura
-		Where horas_lidas > 0
-		With check option;

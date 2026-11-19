@@ -1,7 +1,6 @@
 -- Letra f
--- Função com cursor para calcular a pontuação do participante na competição 
-
-Create or replace function calcular_pontuacao_competicao(usuario INTEGER, competicao INTEGER)
+-- Função com cursor para calcular a pontuação do participante na competição, e tratar erros se não existir competição e usuário
+Create or replace function calcular_pontuacao_competicao(p_cod_usuario INTEGER, p_cod_competicao INTEGER)
 RETURNS INTEGER
 LANGUAGE plpgsql
 AS $$ 
@@ -9,11 +8,41 @@ DECLARE
 	vcursor_controle CURSOR FOR
 		Select pontos_participante
 		From controle_diario
-		Where codigo_usuario = usuario and codigo_competicao = competicao;
+		Where codigo_usuario = p_cod_usuario and codigo_competicao = p_cod_competicao;
 	pontos INTEGER;
 	total INTEGER := 0;
 	vcont RECORD;
+    v_cod_usuario INTEGER;
+    v_cod_competicao INTEGER;
 BEGIN
+    BEGIN 
+        Select codigo_usuario
+        Into strict v_cod_usuario
+        From usuario
+        Where codigo_usuario = p_cod_usuario;
+    EXCEPTION 
+        WHEN NO_DATA_FOUND THEN
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'Erro: Usuário não encontrado.';
+            END IF;
+        WHEN OTHERS THEN 
+            RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
+    END;
+
+    BEGIN 
+        Select codigo_competicao
+        Into strict v_cod_competicao
+        From competicao
+        Where codigo_competicao = p_cod_competicao;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN 
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'Erro: Competição não encontrada.';
+            END IF;
+        WHEN OTHERS THEN 
+            RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
+    END;
+
 	For vcont IN vcursor_controle LOOP
 		pontos := vcont.pontos_participante;
 		total := total + pontos;
@@ -24,6 +53,8 @@ BEGIN
 	RETURN total;
 
 EXCEPTION 
+    WHEN NUMERIC_VALUE_OUT_OF_RANGE THEN
+        RAISE EXCEPTION 'Erro: pontuação ultrapassou o limite permitido para INTEGER.';
 	WHEN OTHERS THEN 
 		RAISE EXCEPTION 'Erro ao calcular pontuação: %', SQLERRM;
 END$$;
