@@ -66,12 +66,12 @@ O SQL original foi separado por assunto. Posteriormente, foram adicionadas consu
 | [01_tabelas.sql](sql/01_tabelas.sql) | Criação de tabelas e constraints; destino para futuras alterações (o original não contém ALTER TABLE) |
 | [02_inserts.sql](sql/02_inserts.sql) | Povoamento das tabelas |
 | [03_consultas.sql](sql/03_consultas.sql) | Consultas e exemplos de uso da view e da função |
-| [04_indices.sql](sql/04_indices.sql) | Dois índices simples, um composto e sugestões comentadas |
+| [04_indices.sql](sql/04_indices.sql) | Quatro índices simples, um composto e sugestões comentadas |
 | [05_views.sql](sql/05_views.sql) | Views de ranking, desempenho e leitura |
 | [06_usuarios.sql](sql/06_usuarios.sql) | Comentários sobre usuários e permissões do PostgreSQL, ainda pendentes |
 | [07_funcoes.sql](sql/07_funcoes.sql) | Funções de pontuação, pontos perdidos e percentual de cumprimento |
 | [08_procedures.sql](sql/08_procedures.sql) | Procedure de notificação e sua chamada de exemplo |
-| [09_triggers.sql](sql/09_triggers.sql) | Comentários originais sobre triggers ainda pendentes |
+| [09_triggers.sql](sql/09_triggers.sql) | Triggers de validação de datas e notificação de conclusão |
 | [compose.yaml](compose.yaml) | Instância local do PostgreSQL 18 |
 | [executar-sql.ps1](scripts/executar-sql.ps1) | Inicialização e carga sequencial das tabelas e inserts |
 
@@ -149,7 +149,9 @@ Além de remover o container e a rede, esse comando remove o volume e **apaga to
 - **Comprovação:** a descrição textual é obrigatória e serve também como descrição da foto quando houver imagem. A estrutura atual está correta para essa decisão.
 - **Autenticação:** este é um projeto acadêmico local, sem autenticação real prevista. As senhas de exemplo serão mantidas como estão.
 
-Convites, validação do limite retroativo, penalidades automáticas e notificações por evento ficam para uma etapa futura da aplicação. A cobertura diária e os inserts serão analisados com calma nessa etapa.
+As triggers validam o período da competição, impedem datas futuras, aplicam o limite retroativo e notificam os participantes ativos quando um controle diário é concluído. Instale-as após os inserts históricos; elas validam novas gravações, sem revisar os dados existentes. Alterações apenas na comprovação ou no status não reaplicam o prazo retroativo. Uma nova transição de não concluído para concluído gera outra notificação.
+
+Convites, penalidades automáticas e demais notificações por evento ficam para uma etapa futura da aplicação. A cobertura diária e os inserts serão analisados com calma nessa etapa.
 
 ## Sugestão para uma interface web local
 

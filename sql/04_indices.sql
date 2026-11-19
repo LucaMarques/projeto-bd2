@@ -16,7 +16,7 @@ Create index idx_habito_competicao on habito(codigo_competicao);
 -- A consulta acima da média retorna agora codigo_usuario, conforme a correção registrada em docs/corrigir.md.
 Create index idx_controle_competicao_pontos on controle_diario(codigo_competicao, pontos_participante);
 
--- Outros índices sugeridos para avaliação (não são executados)
+-- Índices adicionais e sugestões para avaliação
 
 -- Falha é ligada ao controle no ranking, no total de pontos perdidos,
 -- na consulta de usuários com falhas e no histórico. O UNIQUE uq_falha_controle
@@ -28,13 +28,12 @@ Create index idx_controle_competicao_pontos on controle_diario(codigo_competicao
 
 -- Filtro por competição na consulta UNION de participantes e criadores.
 -- A PK de Participacao começa por codigo_usuario, não por codigo_competicao.
--- Create index idx_participacao_competicao on participacao(codigo_competicao);
+Create index idx_participacao_competicao on participacao(codigo_competicao);
+
+-- Acelera a busca das execuções de cada controle no percentual de cumprimento; a PK começa por codigo_habito.
+Create index idx_execucao_controle on execucao_habito(codigo_controle_diario);
 
 -- Filtro BETWEEN por data na consulta de notificações recebidas.
 -- idx_recebimento_usuario não atende diretamente ao intervalo de datas sem filtro de usuário.
 -- Create index idx_recebimento_data on recebimento(data_criacao);
 
--- Prioridade menor: junção por categoria no relatório de horas exercitadas.
--- A PK de Classificacao_exercicio começa por codigo_habito. Como os relatórios atuais
--- agregam todas as categorias, uma leitura sequencial pode ser melhor que este índice.
--- Create index idx_classificacao_categoria on classificacao_exercicio(codigo_categoria);
