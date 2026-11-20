@@ -3,25 +3,32 @@
 
 
 -- Trigger de auditoria para registrar no histórico as alterações realizadas na tabela habito
-Create table log_habito (
+Create table IF NOT EXISTS log_habito (
     codigo_log SERIAL PRIMARY KEY,
     codigo_habito INTEGER,
     nome_antigo VARCHAR(100),
     nome_novo VARCHAR(100),
     operacao VARCHAR(10),
-    data_alteracao TIMESTAMP
+    data_alteracao TIMESTAMP,
+    descricao_antiga VARCHAR(100),
+    descricao_nova VARCHAR(100),
+    competicao_antiga INTEGER,
+    competicao_nova INTEGER,
+    usuario_banco TEXT
 );
 
 Create or replace function log_habito_update()
 RETURNS TRIGGER AS $$
 BEGIN 
-    INSERT into log_habito values (default, old.codigo_habito, old.nome_habito, new.nome_habito, 'update', CURRENT_TIMESTAMP);
+    INSERT INTO log_habito (codigo_habito, nome_antigo, nome_novo, operacao, data_alteracao, descricao_antiga, descricao_nova, competicao_antiga, competicao_nova, usuario_banco)
+        VALUES (OLD.codigo_habito, OLD.nome_habito, NEW.nome_habito, 'update', CURRENT_TIMESTAMP, OLD.descricao_habito, NEW.descricao_habito, OLD.codigo_competicao, NEW.codigo_competicao, CURRENT_USER);
+    
     return new;
 END;
 $$
 LANGUAGE PLPGSQL;
 
-Create TRIGGER tg_habito_update
+Create or replace TRIGGER tg_habito_update
     AFTER UPDATE ON habito
     FOR each row
     EXECUTE FUNCTION log_habito_update();
@@ -39,12 +46,12 @@ BEGIN
 	    Select codigo_competicao
 	    Into strict v_competicao_habito
 	    From habito
-	    Where codigo_habito = new.codigo_habito;
+    Where codigo_habito = new.codigo_habito FOR SHARE;
 	
 	    Select codigo_competicao
 	    Into strict v_competicao_controle 
 	    From controle_diario
-	    Where codigo_controle_diario = new.codigo_controle_diario;
+    Where codigo_controle_diario = new.codigo_controle_diario FOR SHARE;
 	
 	    IF v_competicao_habito <> v_competicao_controle THEN
 	        RAISE EXCEPTION 'Erro: hábito e controle diário pertencem a competições diferentes.';
@@ -52,7 +59,7 @@ BEGIN
 	EXCEPTION
         WHEN NO_DATA_FOUND THEN
             RAISE EXCEPTION 'Erro: hábito ou controle diário não encontrado.';
-		WHEN OTHERS THEN
+        WHEN OTHERS THEN
 			RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
     END;
 
@@ -60,10 +67,37 @@ BEGIN
 END;
 $$;
 
-Create TRIGGER trg_verificar_competicao_habito
+Create or replace TRIGGER trg_verificar_competicao_habito
     BEFORE INSERT OR UPDATE ON execucao_habito
     FOR EACH ROW
     EXECUTE FUNCTION verificar_competicao_habito();
+
+-- FOR SHARE bloqueia alterações/exclusões concorrentes das linhas consultadas
+-- até o fim da transação, mantendo a competição estável durante a validação.
+CREATE OR REPLACE FUNCTION impedir_troca_competicao_com_execucoes()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.codigo_competicao IS DISTINCT FROM OLD.codigo_competicao THEN
+        IF TG_TABLE_NAME = 'habito' THEN
+            IF EXISTS (SELECT 1 FROM execucao_habito WHERE codigo_habito = OLD.codigo_habito) THEN
+                RAISE EXCEPTION 'Não é permitido trocar a competição de um hábito com execuções.';
+            END IF;
+        ELSE
+            IF EXISTS (SELECT 1 FROM execucao_habito WHERE codigo_controle_diario = OLD.codigo_controle_diario) THEN
+                RAISE EXCEPTION 'Não é permitido trocar a competição de um controle com execuções.';
+            END IF;
+        END IF;
+    END IF;
+    RETURN NEW;
+END$$;
+
+CREATE OR REPLACE TRIGGER trg_impedir_troca_competicao_habito
+BEFORE UPDATE OF codigo_competicao ON habito
+FOR EACH ROW EXECUTE FUNCTION impedir_troca_competicao_com_execucoes();
+
+CREATE OR REPLACE TRIGGER trg_impedir_troca_competicao_controle
+BEFORE UPDATE OF codigo_competicao ON controle_diario
+FOR EACH ROW EXECUTE FUNCTION impedir_troca_competicao_com_execucoes();
 
 
 

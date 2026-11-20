@@ -1,119 +1,69 @@
 # Sistema de controle de hábitos em grupo
 
-## Descrição geral
+Projeto de Banco de Dados II para acompanhar hábitos em grupo. Cada grupo é uma competição, com um responsável, um período de duração e uma lista de hábitos. Os participantes registram o que fizeram em cada dia e podem consultar sua pontuação e o desempenho do grupo.
 
-Em uma plataforma digital, são gerenciados desafios de hábitos em grupo. Cada grupo possui um líder responsável e um conjunto de hábitos diários definidos, que devem ser cumpridos pelos participantes durante um período determinado. Os usuários podem participar de diferentes grupos e registrar diariamente o cumprimento ou não dos hábitos estabelecidos, sendo permitido também o registro retroativo dentro de limites definidos pelo líder.
+Por enquanto, o projeto é o banco PostgreSQL e seus scripts SQL. Ainda não há uma interface web. O Docker serve para executar o PostgreSQL localmente.
 
-Os registros das atividades podem ser realizados por meio de descrições textuais ou envio de fotos como forma de comprovação. O sistema calcula automaticamente penalidades com base nas falhas acumuladas, podendo essas regras ser configuradas pelo líder do grupo. Além disso, os participantes podem registrar justificativas para eventuais falhas, como motivos de saúde ou impedimentos. A plataforma também permite o envio de notificações para o grupo sobre atividades realizadas e possibilita o acompanhamento do desempenho individual e coletivo por meio de relatórios.
+## O que está implementado
 
-## Requisitos funcionais ou funcionalidades previstas para a aplicação
+O banco guarda usuários, participações nas competições, hábitos, registros diários e comprovações. Também há tabelas para justificativas, falhas, penalidades e notificações.
 
-### Gerenciamento de usuários e grupos
+As consultas e views mostram ranking, pontos ganhos e perdidos e percentual de cumprimento. As funções calculam esses valores para um participante. As procedures permitem enviar uma notificação e registrar um dia de atividades.
 
-- Criar grupo (competição)
-- Entrar em grupo via convite
-- Gerenciar participantes (adicionar/remover)
+Os triggers cuidam de algumas regras ao gravar dados:
 
-### Gerenciamento de hábitos
+- Conferem se o hábito e o controle diário pertencem à mesma competição.
+- Impedem a troca de competição de um hábito ou controle que já tenha execuções registradas.
+- Validam a data do registro: ela precisa estar dentro do período da competição, não pode ser futura e deve respeitar o limite de dias retroativos.
+- Notificam os participantes ativos quando um controle diário é finalizado.
+- Guardam as alterações dos hábitos em um histórico, incluindo nome, descrição, competição e usuário do banco que fez a mudança.
 
-- Associar hábitos ao grupo
+Convites, aplicação automática de penalidades, notificações de alterações feitas pelo líder e feed de atividades ainda ficam para uma próxima etapa. Ter as tabelas de falhas e penalidades não significa que o banco já gere esses registros sozinho.
 
-### Realizar controle diário
+## Onde fica cada parte
 
-- Registrar cumprimento de hábitos
-- Registrar falha de hábitos
-- Registrar dias retroativos (limitado pelo líder)
-- Adicionar justificativa (doença, machucado, etc.)
-
-### Aplicar sistema de penalidades
-
-- Exibir penalidade individual
-- Exibir penalidade total do grupo
-- Emitir histórico de falhas
-
-### Notificações quando ocorrer algum evento relacionado ao desafio
-
-- Notificar quando hábito é concluído
-- Notificar alterações feitas pelo líder
-- Feed de atividades do grupo
-
-### Relatórios
-
-- Ranking de participantes
-- Percentual de cumprimento
-- Hábitos mais cumpridos e mais falhados
-- Dias concluídos com sucesso
-
-## Requisitos de dados
-
-- Usuário
-- Competição
-- Hábito (Exercício e Leitura)
-- Controle diário
-- Justificativa
-- Penalidade
-- Falha
-- Pontuação
-- Notificação
-- Categoria de Exercício
-
-## Organização do projeto
-
-O SQL original foi separado por assunto. Posteriormente, foram adicionadas consultas e índices e aplicadas as correções aprovadas, registradas em [corrigir.md](docs/corrigir.md). As consultas de demonstração da view e da função estão no arquivo de consultas; a chamada de demonstração da procedure permanece junto de sua definição.
-
-| Arquivo | Conteúdo |
+| Arquivo | Para que serve |
 | --- | --- |
-| [01_tabelas.sql](sql/01_tabelas.sql) | Criação de tabelas e constraints; destino para futuras alterações (o original não contém ALTER TABLE) |
-| [02_inserts.sql](sql/02_inserts.sql) | Povoamento das tabelas |
-| [03_consultas.sql](sql/03_consultas.sql) | Consultas e exemplos de uso da view e da função |
-| [04_indices.sql](sql/04_indices.sql) | Quatro índices simples, um composto e sugestões comentadas |
-| [05_views.sql](sql/05_views.sql) | Views de ranking, desempenho e leitura |
-| [06_usuarios.sql](sql/06_usuarios.sql) | Comentários sobre usuários e permissões do PostgreSQL, ainda pendentes |
-| [07_funcoes.sql](sql/07_funcoes.sql) | Funções de pontuação, pontos perdidos e percentual de cumprimento |
-| [08_procedures.sql](sql/08_procedures.sql) | Procedure de notificação e sua chamada de exemplo |
-| [09_triggers.sql](sql/09_triggers.sql) | Triggers de validação de datas e notificação de conclusão |
-| [compose.yaml](compose.yaml) | Instância local do PostgreSQL 18 |
-| [executar-sql.ps1](scripts/executar-sql.ps1) | Inicialização e carga sequencial das tabelas e inserts |
+| [01_tabelas.sql](sql/01_tabelas.sql) | Cria as tabelas e suas restrições, como chaves, campos obrigatórios e valores únicos. |
+| [02_inserts.sql](sql/02_inserts.sql) | Insere os dados de exemplo. |
+| [03_consultas.sql](sql/03_consultas.sql) | Reúne as consultas e exemplos de uso de views e funções. |
+| [04_indices.sql](sql/04_indices.sql) | Cria índices para ajudar nas buscas e junções das consultas. |
+| [05_views.sql](sql/05_views.sql) | Cria as views de leitura, ranking e desempenho. |
+| [06_usuarios.sql](sql/06_usuarios.sql) | Cria a role de coordenador, concede permissões e lista os acessos. |
+| [07_funcoes.sql](sql/07_funcoes.sql) | Calcula pontuação, pontos perdidos e percentual de cumprimento. |
+| [08_procedures.sql](sql/08_procedures.sql) | Define as procedures de notificação e registro diário. |
+| [09_triggers.sql](sql/09_triggers.sql) | Define as validações automáticas, a auditoria e a notificação de conclusão. |
+| [registro_diario.sql](sql/testes/registro_diario.sql) | Testa o registro diário e as regras relacionadas a ele. Não faz parte da carga normal. |
+| [compose.yaml](compose.yaml) | Configura o PostgreSQL 18 no Docker. |
+| [executar-sql.ps1](scripts/executar-sql.ps1) | Inicia o container e executa a criação das tabelas e os inserts. |
 
-Os números organizam as categorias. Nesta etapa, somente os arquivos 01 e 02 são executados. As consultas que usam a view ou a função dependem da criação desses objetos; não execute todos os arquivos por ordem numérica. A chamada de exemplo da procedure insere uma notificação.
+## Como criar o banco
 
-## Modelos
+Abra o Docker Desktop com containers Linux e execute os comandos no PowerShell, na pasta do projeto. O script usa Docker Compose v2 com suporte a `--wait`.
 
-### Modelo conceitual
-
-![Modelo conceitual](docs/modelo-conceitual.jpeg)
-
-### Modelo lógico
-
-[modelo lógico atualizado](docs/modelo-logico.md)
-
-![Modelo lógico original](docs/modelo-logico.jpeg)
-
-## Executar localmente
-
-Pré-requisitos: Docker Desktop iniciado com containers Linux, Docker Compose v2 com suporte a `--wait` e PowerShell. Execute os comandos abaixo na raiz do projeto; o Docker Compose reconhece automaticamente o arquivo [compose.yaml](compose.yaml).
-
-### Primeira execução: criar e preencher o banco
+### 1. Criar as tabelas e carregar os exemplos
 
 ```powershell
 .\scripts\executar-sql.ps1
 ```
 
-O script inicia o PostgreSQL 18, aguarda o banco ficar disponível e executa somente a criação das tabelas e os inserts, nessa ordem, em uma única transação. Se alguma instrução falhar, a carga inteira é revertida.
+O script inicia o PostgreSQL, espera ele ficar disponível e executa somente os arquivos de tabelas e inserts. Os dois rodam na mesma transação: se algo falhar, a carga é desfeita.
 
-Execute a carga apenas em um banco vazio. Repetir o script em um banco já carregado falhará porque as tabelas já existem, sem apagar os dados.
+Essa etapa é para um banco vazio. Repetir a carga depois vai dar erro porque as tabelas já existem.
 
-### Iniciar o banco nas próximas vezes
+### 2. Criar os demais objetos
 
 ```powershell
-docker compose up -d
+docker compose exec -T postgres psql -X -U habitos -d habitos --set=ON_ERROR_STOP=1 --single-transaction --file=/sql/04_indices.sql --file=/sql/05_views.sql --file=/sql/06_usuarios.sql --file=/sql/07_funcoes.sql --file=/sql/08_procedures.sql --file=/sql/09_triggers.sql
 ```
 
-Esse comando inicia o container em segundo plano, mantendo os dados existentes. Ele não executa os arquivos SQL; a carga é feita pelo script da primeira execução.
+Esse comando instala índices, views, permissões, funções, procedures e triggers. Os triggers entram depois dos inserts porque os exemplos usam datas históricas, que poderiam ser rejeitadas pela regra de registro retroativo.
 
-### Conectar ao banco
+Depois disso, as consultas de [03_consultas.sql](sql/03_consultas.sql) podem ser executadas. A numeração dos arquivos organiza os assuntos; não é uma ordem para executar todos eles, pois algumas consultas dependem das views e funções.
 
-| Configuração | Valor local |
+### Conexão
+
+| Campo | Valor local |
 | --- | --- |
 | Host | `localhost` |
 | Porta | `5432` |
@@ -121,46 +71,95 @@ Esse comando inicia o container em segundo plano, mantendo os dados existentes. 
 | Usuário | `habitos` |
 | Senha | `habitos_local` |
 
-### Encerrar mantendo os dados
+Para abrir o terminal SQL pelo Docker:
+
+```powershell
+docker compose exec postgres psql -U habitos -d habitos
+```
+
+Nas próximas vezes, basta iniciar o container:
+
+```powershell
+docker compose up -d
+```
+
+Para parar, mantendo os dados:
 
 ```powershell
 docker compose down
 ```
 
-Para e remove o container e a rede do projeto, mas mantém o volume com os dados. Para subir novamente, use `docker compose up -d`.
+Se quiser começar do zero, `docker compose down -v` remove também o volume e **apaga os dados do banco**. Depois, repita as duas etapas de criação.
 
-### Excluir os dados e começar do zero
+## Como registrar um dia
 
-```powershell
-docker compose down -v
+A procedure está em [08_procedures.sql](sql/08_procedures.sql). Você informa o usuário, a competição, a data, uma descrição e os códigos dos hábitos cumpridos:
+
+```sql
+CALL registrar_controle_diario(5, 5, CURRENT_DATE, 'Estudo realizado.', ARRAY[14]);
 ```
 
-Além de remover o container e a rede, esse comando remove o volume e **apaga todos os dados do banco**. Para recriar as tabelas e os inserts depois disso, execute novamente:
+Nesse exemplo, o usuário 5 registra o dia atual na competição 5 e informa que cumpriu o hábito 14. Os outros hábitos dessa competição ficam marcados como não realizados. O exemplo só funciona se a data estiver dentro do período permitido e o usuário participar ativamente da competição.
+
+Para registrar que nenhum hábito foi cumprido, passe `ARRAY[]::INTEGER[]`. O caminho da imagem pode ser informado como sexto argumento; ele é opcional. A descrição é obrigatória.
+
+A procedure cria o controle, grava as execuções e calcula 10 pontos por hábito cumprido, seguindo os dados de exemplo. Só depois finaliza o controle e dispara a notificação. Se alguma parte falhar, toda a chamada é desfeita.
+
+Aqui, `status = TRUE` quer dizer que o registro foi finalizado. Não quer dizer que todos os hábitos foram cumpridos. Um dia com cumprimento parcial, ou mesmo sem nenhum hábito cumprido, também pode ser finalizado.
+
+Não é permitido criar dois controles para o mesmo usuário, competição e data. Essa procedure cria registros novos; ela não edita os anteriores nem calcula falhas, sanções ou descontos automaticamente.
+
+As validações de data dependem dos triggers. A procedure calcula os totais, mas um `INSERT` ou `UPDATE` direto nas tabelas ainda pode informar valores divergentes. Durante a chamada, alterações na tabela de hábitos aguardam o fim da transação para que a lista de hábitos não mude no meio do registro.
+
+## Auditoria e permissões
+
+A auditoria registra alterações nos hábitos quando algum valor realmente muda. O usuário salvo no histórico é o usuário conectado ao PostgreSQL, não necessariamente o participante da aplicação.
+
+A role `coordenador_competicao` pode inserir pela view de leitura e consultar as views de ranking e desempenho. Para inserir uma leitura, o hábito correspondente já precisa existir. A role é criada sem senha; um administrador pode demonstrar seus acessos com `SET ROLE coordenador_competicao` e voltar ao usuário anterior com `RESET ROLE`.
+
+Os triggers verificam novas gravações, sem revisar os dados já carregados. Alterar apenas a comprovação ou o status não reaplica o prazo retroativo. Se um controle voltar a não concluído e depois for concluído novamente, outra notificação será criada.
+
+## Para que serve o teste de registro diário
+
+[registro_diario.sql](sql/testes/registro_diario.sql) é um roteiro de testes automatizados. Ele cria dados fictícios em um banco separado e tenta fazer operações válidas e inválidas para conferir as regras.
+
+Por exemplo, ele verifica se um hábito cumprido rende 10 pontos, se participantes inativos deixam de receber notificações e se o banco rejeita datas futuras, registros duplicados e hábitos de outra competição. Também confere o histórico de alterações e simula uma falha na notificação para verificar se o controle e suas execuções são desfeitos juntos.
+
+A função temporária `esperar_erro` ajuda nesses testes: ela executa um comando que deveria falhar e confere a mensagem recebida. Se o comando for aceito quando deveria ser rejeitado, o teste falha.
+
+O arquivo começa com `BEGIN` e termina com `ROLLBACK`. Isso permite criar tabelas e dados para testar e desfazer as alterações ao terminar. Ele não é necessário para usar o sistema e não deve entrar na carga normal do banco.
+
+Para executá-lo, com o container iniciado, crie um banco vazio de testes:
 
 ```powershell
-.\scripts\executar-sql.ps1
+docker compose exec -T postgres createdb -U habitos habitos_testes
+docker compose exec -T postgres psql -X -U habitos -d habitos_testes --file=/sql/testes/registro_diario.sql
 ```
 
-## Decisões de modelagem e escopo
+O primeiro comando só precisa ser executado uma vez. O segundo pode ser repetido, pois o teste desfaz suas alterações e deixa o banco vazio. Use uma conta administradora e o banco separado indicado no comando. O arquivo usa comandos do `psql`, como `\ir`, para carregar os outros scripts.
 
-- **Pontuação:** a relação 1:1 com Controle_diario foi implementada por fusão das tabelas. Os campos de pontuação no controle diário são intencionais.
-- **Categorias de exercício:** o relacionamento é muitos para muitos: um exercício pode ter várias categorias e uma categoria pode ter vários exercícios. Classificacao_exercicio representa essa associação. A coluna de categoria diretamente em Exercicio foi removida; os vínculos ficam exclusivamente na tabela associativa.
-- **Regras de penalidade:** regras_penalidade representa o número de exercícios necessários não realizados para caracterizar uma falha no dia. Não representa a quantidade de pontos perdidos por exercício.
-- **Comprovação:** a descrição textual é obrigatória e serve também como descrição da foto quando houver imagem. A estrutura atual está correta para essa decisão.
-- **Autenticação:** este é um projeto acadêmico local, sem autenticação real prevista. As senhas de exemplo serão mantidas como estão.
+Os testes foram escritos, mas ainda precisam ser executados no PostgreSQL para confirmar os resultados.
 
-As triggers validam o período da competição, impedem datas futuras, aplicam o limite retroativo e notificam os participantes ativos quando um controle diário é concluído. Instale-as após os inserts históricos; elas validam novas gravações, sem revisar os dados existentes. Alterações apenas na comprovação ou no status não reaplicam o prazo retroativo. Uma nova transição de não concluído para concluído gera outra notificação.
+## Decisões do modelo
 
-Convites, penalidades automáticas e demais notificações por evento ficam para uma etapa futura da aplicação. A cobertura diária e os inserts serão analisados com calma nessa etapa.
+- A pontuação fica no controle diário porque a relação entre eles é de um para um.
+- Um exercício pode ter várias categorias. Os vínculos ficam na tabela de classificação de exercícios.
+- `regras_penalidade` representa a quantidade de exercícios necessários não realizados para caracterizar uma falha no dia. Não é o valor de pontos perdidos por exercício.
+- A descrição da comprovação é obrigatória e também descreve a foto, quando houver.
+- Este é um projeto acadêmico local, sem autenticação real. As senhas dos inserts são exemplos.
 
-## Sugestão para uma interface web local
+## Modelos
 
-Para este projeto, a sugestão é **HTML, CSS e JavaScript puro, com um pequeno servidor Node.js usando Express e pg**, conectado ao PostgreSQL que já está no Docker da máquina.
+### Conceitual
 
-O fluxo seria: navegador → servidor local → PostgreSQL local. Um único servidor serviria as páginas e teria poucas rotas para executar consultas SQL e devolver os resultados em JSON. O Express permite [servir os arquivos das páginas](https://expressjs.com/en/starter/static-files.html), e o pg permite [executar consultas SQL com parâmetros](https://node-postgres.com/features/queries).
+![Modelo conceitual](docs/modelo-conceitual.jpeg)
 
-As telas, filtros e lógica de interação ficariam no JavaScript do frontend. O servidor seria apenas a ponte para o banco, pois uma página comum no navegador não abre uma conexão PostgreSQL diretamente. Não seria necessário ORM, build de frontend ou serviço externo.
+### Lógico
 
-Para a apresentação, bastariam uma seleção de usuário, uma lista de competições, o registro diário e uma tela de ranking. Se desejado, a seleção de usuário poderia ter aparência de login demonstrativo, sem implementar autenticação real. Tudo rodaria em localhost, aproveitando o banco existente.
+![Modelo lógico](docs/modelo-logico.jpeg)
 
-Esta é apenas uma sugestão; nenhuma parte da aplicação web foi implementada.
+## Próxima etapa: interface
+
+Uma possibilidade é fazer as telas com HTML, CSS e JavaScript e usar um servidor Node.js com Express e pg para acessar o PostgreSQL. O navegador enviaria as requisições ao servidor, que executaria as consultas no banco local.
+
+Para a apresentação, as primeiras telas poderiam ser seleção de usuário, lista de competições, registro diário e ranking. Essa interface ainda não foi implementada.
