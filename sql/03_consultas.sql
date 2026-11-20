@@ -124,7 +124,21 @@ From habito h join competicao c on c.codigo_competicao = h.codigo_competicao
 Order by c.codigo_competicao, h.nome_habito;
 
 -- Letra B
--- Identifique 1 exemplos de consultas dentro do contexto da aplicação - MARI
+/*
+Lista os hábitos que nunca foram realizados em nenhum controle diário.
+A consulta original utiliza LEFT OUTER JOIN para identificar hábitos sem registros de realização. 
+Na reescrita, utiliza-se not exists para verificar se não existe nenhum registro de execução com o hábito marcado como realizado (TRUE). 
+Dessa forma utilizando not exists, a consulta mantém o mesmo resultado, 
+utilizando uma estratégia SQL diferente e tornando a verificação mais direta.
+*/
+Select h.nome_habito as "Hábito nunca realizado"
+From habito h
+Where not exists (
+    Select h.nome_habito 
+    From execucao_habito eh
+    Where eh.codigo_habito = h.codigo_habito and eh.habito_foi_realizado = True
+);
+
 -- (Exibe o histórico de falhas do usuário 1 na competição 1, incluindo falhas sem penalidade associada)
 Select u.nome_usuario AS "Usuário", c.nome_competicao AS "Competição", f.data_falha AS "Data da falha",
        f.qtd_habitos_nao_realizados AS "Quantidade de hábitos não realizados", f.pontos_perdidos AS "Pontos perdidos",

@@ -1,7 +1,4 @@
 -- Letra g
--- Trigger de auditoria e outro trigger - MARI
-
-
 -- Trigger de auditoria para registrar no histórico as alterações realizadas na tabela habito
 Create table IF NOT EXISTS log_habito (
     codigo_log SERIAL PRIMARY KEY,

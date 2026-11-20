@@ -318,3 +318,27 @@ Insert into Sancao(codigo_penalidade, codigo_falha) VALUES
     (3, 7),
     (1, 10);
 
+Update Usuario
+Set nome_usuario = 'Mariana Oliveira'
+Where codigo_usuario = 1;
+
+Update Competicao
+Set limite_registro_retroativo = 5
+Where codigo_competicao = 1;
+
+Update Participacao
+Set status_de_participacao = FALSE
+Where codigo_usuario = 2 and codigo_competicao = 1;
+
+Update Habito
+Set descricao_habito = 'Realizar leitura durante 30 minutos diariamente'
+Where codigo_habito = 1;
+
+Delete from Telefone
+Where codigo_telefone = 3;
+
+Delete from Categoria_exercicio
+Where codigo_categoria = 4;
+
+Delete from Justificativa
+Where codigo_justificativa = 2;
