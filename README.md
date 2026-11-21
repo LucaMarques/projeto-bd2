@@ -25,7 +25,8 @@ Convites, aplicação automática de penalidades, notificações de alterações
 | Arquivo | Para que serve |
 | --- | --- |
 | [01_tabelas.sql](sql/01_tabelas.sql) | Cria as tabelas e suas restrições, como chaves, campos obrigatórios e valores únicos. |
-| [02_inserts.sql](sql/02_inserts.sql) | Insere os dados de exemplo. |
+| [02_inserts.sql](sql/02_inserts.sql) | Insere os dados básicos de exemplo. |
+| [10_carga_rica.sql](sql/10_carga_rica.sql) | Insere um conjunto maior e variado de dados para demonstrações. |
 | [03_consultas.sql](sql/03_consultas.sql) | Reúne as consultas e exemplos de uso de views e funções. |
 | [04_indices.sql](sql/04_indices.sql) | Cria índices para ajudar nas buscas e junções das consultas. |
 | [05_views.sql](sql/05_views.sql) | Cria as views de leitura, ranking e desempenho. |
@@ -35,7 +36,8 @@ Convites, aplicação automática de penalidades, notificações de alterações
 | [09_triggers.sql](sql/09_triggers.sql) | Define as validações automáticas, a auditoria e a notificação de conclusão. |
 | [registro_diario.sql](sql/testes/registro_diario.sql) | Testa o registro diário e as regras relacionadas a ele. Não faz parte da carga normal. |
 | [compose.yaml](compose.yaml) | Configura o PostgreSQL 18 no Docker. |
-| [executar-sql.ps1](scripts/executar-sql.ps1) | Inicia o container e executa a criação das tabelas e os inserts. |
+| [executar-sql.ps1](scripts/executar-sql.ps1) | Inicia o container e executa a criação e a carga básica na ordem correta. |
+| [alimentar-banco.ps1](scripts/alimentar-banco.ps1) | Cria o banco incluindo a carga rica opcional. |
 
 ## Como criar o banco
 
@@ -47,19 +49,19 @@ Abra o Docker Desktop com containers Linux e execute os comandos no PowerShell, 
 .\scripts\executar-sql.ps1
 ```
 
-O script inicia o PostgreSQL, espera ele ficar disponível e executa somente os arquivos de tabelas e inserts. Os dois rodam na mesma transação: se algo falhar, a carga é desfeita.
+O script inicia o PostgreSQL, espera ele ficar disponível e executa os arquivos na ordem de dependência: tabelas, inserts básicos, índices, views, permissões, funções, triggers e procedures. A criação das tabelas e a carga básica rodam na mesma transação; a instalação dos objetos também é transacional. As chamadas de demonstração das procedures são executadas por último.
 
 Essa etapa é para um banco vazio. Repetir a carga depois vai dar erro porque as tabelas já existem.
 
-### 2. Criar os demais objetos
+### 2. Criar o banco com carga rica
 
 ```powershell
-docker compose exec -T postgres psql -X -U habitos -d habitos --set=ON_ERROR_STOP=1 --single-transaction --file=/sql/04_indices.sql --file=/sql/05_views.sql --file=/sql/06_usuarios.sql --file=/sql/07_funcoes.sql --file=/sql/08_procedures.sql --file=/sql/09_triggers.sql
+.\scripts\alimentar-banco.ps1
 ```
 
-Esse comando instala índices, views, permissões, funções, procedures e triggers. Os triggers entram depois dos inserts porque os exemplos usam datas históricas, que poderiam ser rejeitadas pela regra de registro retroativo.
+Esse comando usa a mesma sequência do script principal e inclui [10_carga_rica.sql](sql/10_carga_rica.sql) entre os inserts básicos e os triggers. A carga rica fica separada dos demais arquivos e contém usuários, competições, participações, notificações, hábitos, exercícios, controles, falhas e sanções adicionais.
 
-Depois disso, as consultas de [03_consultas.sql](sql/03_consultas.sql) podem ser executadas. A numeração dos arquivos organiza os assuntos; não é uma ordem para executar todos eles, pois algumas consultas dependem das views e funções.
+Depois disso, as consultas de [03_consultas.sql](sql/03_consultas.sql) podem ser executadas. A numeração dos arquivos organiza os assuntos, mas a ordem de execução é controlada pelos scripts PowerShell. O arquivo de consultas não entra na criação automática.
 
 ### Conexão
 
