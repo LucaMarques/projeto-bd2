@@ -1,0 +1,10 @@
+import { readFile } from 'node:fs/promises';
+const source = await readFile(new URL('../sql/03_consultas.sql', import.meta.url), 'utf8');
+const statements = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\r\n]*/g, '').split(';').map(s => s.trim()).filter(Boolean);
+export const queries = [
+  {id:'leitura',title:'View · Leituras',kind:'view',description:'View atualizável com WITH CHECK OPTION: aceita apenas horas maiores que zero.',sql:'SELECT * FROM leituraV'},
+  {id:'ranking',title:'View · Ranking das competições',kind:'view',description:'Ranking calculado no SQL, incluindo os descontos de falhas.',sql:'SELECT * FROM ranking_competicaoV'},
+  {id:'desempenho',title:'View · Desempenho dos participantes',kind:'view',description:'CTEs agregam controles e execuções separadamente.',sql:'SELECT * FROM desempenho_participanteV ORDER BY "Código da competição", "Pontuação final" DESC'},
+  ...[['pontuacao','Pontuação com cursor','calcular_pontuacao_competicao'],['perdidos','Pontos perdidos','calcular_pontos_perdidos_competicao'],['cumprimento','Percentual de cumprimento','calcular_percentual_cumprimento']].map(([id,title,fn]) => ({id,title:'Função · '+title,kind:'function',description:'Usa o participante e a competição selecionados. O cálculo ocorre no PostgreSQL.',sql:`SELECT ${fn}($1::integer, $2::integer) AS resultado`})),
+  ...statements.filter(s => !/^select\s+\*/i.test(s) && !/calcular_\w+\(/i.test(s)).map((sql,i) => ({id:'consulta-'+(i+1),title:['Notificações por período','Participações ativas','Registros retroativos','Hábitos nunca realizados','Controles por participante (LEFT JOIN)','Horas por categoria (HAVING)','Pontos perdidos por usuário','Participantes e líderes (UNION)','Pontuação acima da média','Usuários com falhas (subconsulta)','Exercícios por categoria (CTE)','Cumprimento dos hábitos (CTE)','Hábitos não realizados (NOT EXISTS)','Histórico de falhas e penalidades'][i] || 'Consulta '+(i+1),kind:'query',description:'Consulta original de sql/03_consultas.sql. Datas e filtros literais preservados; pode retornar zero linhas.',sql}))
+];

@@ -1,0 +1,27 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+process.env.NODE_ENV='test';
+const {app}=await import('../server/index.js');
+const {pool}=await import('../server/db.js');
+const server=app.listen(0,'127.0.0.1');await once(server,'listening');
+const base=`http://127.0.0.1:${server.address().port}`;
+after(async()=>{await new Promise(resolve=>server.close(resolve));await pool.end();});
+test('API exige sessão, protege escritas e impede participante de editar hábito do líder',async()=>{
+  assert.equal((await fetch(base+'/api/overview')).status,401);
+  const users=await (await fetch(base+'/api/users')).json();
+  assert.ok(users.rows.length>=10);assert.equal('senha_usuario' in users.rows[0],false);
+  const sessionResponse=await fetch(base+'/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:7})});
+  const cookie=sessionResponse.headers.get('set-cookie').split(';')[0],session=await sessionResponse.json();
+  assert.equal(session.user.lider,false);
+  const headers={'Content-Type':'application/json',cookie,'x-csrf-token':session.csrf};
+  const overview=await (await fetch(base+'/api/overview',{headers})).json();assert.equal(overview.user.codigo_usuario,7);
+  assert.equal((await fetch(base+'/api/query',{method:'POST',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify({id:'ranking'})})).status,403);
+  const edit=await fetch(base+'/api/habits/14',{method:'PATCH',headers,body:JSON.stringify({name:'Não deve mudar',description:'Teste de permissão'})});
+  assert.equal(edit.status,403);
+  const query=await fetch(base+'/api/query',{method:'POST',headers,body:JSON.stringify({id:'pontuacao',competitionId:5,userId:7})});
+  assert.equal(query.status,200);assert.ok((await query.json()).sql.includes('calcular_pontuacao'));
+  assert.equal((await fetch(base+'/api/query',{method:'POST',headers,body:JSON.stringify({id:'DROP TABLE usuario'})})).status,400);
+  const catalog=await (await fetch(base+'/api/catalog',{headers})).json();
+  assert.ok(catalog.objects.some(o=>o.type==='trigger'));assert.ok(catalog.objects.some(o=>o.type==='procedure'));
+});

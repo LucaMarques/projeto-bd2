@@ -13,20 +13,6 @@ Create index idx_participacao_competicao on participacao(codigo_competicao);
 -- A consulta acima da média retorna agora codigo_usuario, conforme a correção registrada em docs/corrigir.md.
 Create index idx_controle_competicao_pontos on controle_diario(codigo_competicao, pontos_participante);
 
--- Índices adicionais e sugestões para avaliação
-
--- Falha é ligada ao controle no ranking, no total de pontos perdidos,
--- na consulta de usuários com falhas e no histórico. O UNIQUE uq_falha_controle
--- agora já cria o índice em codigo_controle_diario; não criar outro índice simples nessa coluna.
--- Justificativa também possui UNIQUE(codigo_controle_diario), que já cria seu índice.
-
--- Busca das penalidades de cada falha no histórico. A PK de Sancao começa por codigo_penalidade.
--- Create index idx_sancao_falha on sancao(codigo_falha);
-
--- Filtro por competição na consulta UNION de participantes e criadores.
--- A PK de Participacao começa por codigo_usuario, não por codigo_competicao.
-Create index idx_participacao_competicao on participacao(codigo_competicao);
-
 -- Acelera a busca das execuções de cada controle no percentual de cumprimento; a PK começa por codigo_habito.
 Create index idx_execucao_controle on execucao_habito(codigo_controle_diario);
 

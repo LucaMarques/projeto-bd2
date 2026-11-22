@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label":"HabitArena: iniciar app","type":"shell","command":"npm","args":["run","dev"],"isBackground":true,"problemMatcher":[]},
+    {"label":"HabitArena: carregar banco","type":"shell","command":"npm","args":["run","db:seed"],"problemMatcher":[]},
+    {"label":"HabitArena: testes","type":"shell","command":"npm","args":["test"],"group":"test","problemMatcher":[]}
+  ]
+}

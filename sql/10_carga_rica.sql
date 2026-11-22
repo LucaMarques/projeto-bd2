@@ -46,7 +46,7 @@ INSERT INTO Recebimento (codigo_notificacao, codigo_usuario, data_criacao) VALUE
  (18, 18, '2026-08-15'), (18, 19, '2026-08-15'), (18, 20, '2026-08-15');
 
 INSERT INTO Habito (codigo_habito, nome_habito, descricao_habito, codigo_competicao) VALUES
- (16, 'Correr cinco quilômetros', 'Completar uma corrida de cinco quilômetros.', 6),
+ (31, 'Correr cinco quilômetros', 'Completar uma corrida de cinco quilômetros.', 6),
  (17, 'Alongar antes da corrida', 'Fazer alongamento por dez minutos.', 6),
  (18, 'Registrar o percurso', 'Anotar a distância e o tempo do percurso.', 6),
  (19, 'Arrumar a cozinha', 'Deixar pia, bancada e armários organizados.', 7),
@@ -63,7 +63,7 @@ INSERT INTO Habito (codigo_habito, nome_habito, descricao_habito, codigo_competi
  (30, 'Fazer escaneamento corporal', 'Observar conscientemente as sensações do corpo.', 8);
 
 INSERT INTO Leitura (codigo_habito, nome_livro, horas_lidas) VALUES
- (16, 'Nascido para correr', 2.5), (19, 'A mágica da arrumação', 1.5), (22, 'Atenção plena', 3.0);
+ (31, 'Nascido para correr', 2.5), (19, 'A mágica da arrumação', 1.5), (22, 'Atenção plena', 3.0);
 
 INSERT INTO Categoria_exercicio (codigo_categoria, nome_categoria, descricao_categoria) VALUES
  (5, 'Corrida', 'Exercícios de corrida e resistência.'),
@@ -72,10 +72,10 @@ INSERT INTO Categoria_exercicio (codigo_categoria, nome_categoria, descricao_cat
  (8, 'Caminhada', 'Atividades de caminhada ao ar livre.');
 
 INSERT INTO Exercicio (codigo_habito, horas_exercitadas) VALUES
- (16, 1.0), (17, 0.2), (18, 0.1), (25, 0.8), (26, 0.3), (22, 0.2), (23, 0.2), (29, 0.1), (30, 0.2);
+ (31, 1.0), (17, 0.2), (18, 0.1), (25, 0.8), (26, 0.3), (22, 0.2), (23, 0.2), (29, 0.1), (30, 0.2);
 
 INSERT INTO Classificacao_exercicio (codigo_habito, codigo_categoria) VALUES
- (16, 5), (17, 6), (18, 5), (25, 8), (26, 6), (22, 7), (23, 7), (29, 7), (30, 7);
+ (31, 5), (17, 6), (18, 5), (25, 8), (26, 6), (22, 7), (23, 7), (29, 7), (30, 7);
 
 INSERT INTO Controle_diario (codigo_controle_diario, data, status, registro_retroativo, descricao_comprovacao, imagem_comprovacao, qtd_habitos_cumpridos, pontos_participante, codigo_usuario, codigo_competicao) VALUES
  (15, '2026-06-06', TRUE, FALSE, 'Corrida completa com percurso registrado.', 'comprovantes/corrida_aline.jpg', 3, 30, 14, 6),
@@ -90,9 +90,9 @@ INSERT INTO Controle_diario (codigo_controle_diario, data, status, registro_retr
  (24, '2026-08-09', TRUE, TRUE, 'Caminhada e respiração concluídas.', NULL, 2, 20, 21, 8);
 
 INSERT INTO Execucao_habito (codigo_habito, codigo_controle_diario, habito_foi_realizado) VALUES
- (16, 15, TRUE), (17, 15, TRUE), (18, 15, TRUE), (25, 15, FALSE),
- (16, 16, TRUE), (17, 16, TRUE), (18, 16, FALSE), (25, 16, FALSE),
- (16, 17, TRUE), (17, 17, FALSE), (18, 17, FALSE), (25, 17, FALSE),
+ (31, 15, TRUE), (17, 15, TRUE), (18, 15, TRUE), (25, 15, FALSE),
+ (31, 16, TRUE), (17, 16, TRUE), (18, 16, FALSE), (25, 16, FALSE),
+ (31, 17, TRUE), (17, 17, FALSE), (18, 17, FALSE), (25, 17, FALSE),
  (19, 18, TRUE), (20, 18, TRUE), (21, 18, FALSE), (27, 18, FALSE), (28, 18, FALSE),
  (19, 19, FALSE), (20, 19, FALSE), (21, 19, TRUE), (27, 19, FALSE), (28, 19, FALSE),
  (19, 20, FALSE), (20, 20, FALSE), (21, 20, FALSE), (27, 20, FALSE), (28, 20, FALSE),
@@ -121,7 +121,7 @@ INSERT INTO Sancao (codigo_penalidade, codigo_falha) VALUES
 SELECT setval(pg_get_serial_sequence('usuario', 'codigo_usuario'), 23);
 SELECT setval(pg_get_serial_sequence('telefone', 'codigo_telefone'), 11);
 SELECT setval(pg_get_serial_sequence('competicao', 'codigo_competicao'), 8);
-SELECT setval(pg_get_serial_sequence('habito', 'codigo_habito'), 30);
+SELECT setval(pg_get_serial_sequence('habito', 'codigo_habito'), 31);
 SELECT setval(pg_get_serial_sequence('notificacao', 'codigo_notificacao'), 18);
 SELECT setval(pg_get_serial_sequence('controle_diario', 'codigo_controle_diario'), 24);
 SELECT setval(pg_get_serial_sequence('categoria_exercicio', 'codigo_categoria'), 8);

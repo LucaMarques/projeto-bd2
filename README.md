@@ -2,7 +2,49 @@
 
 Projeto de Banco de Dados II para acompanhar hábitos em grupo. Cada grupo é uma competição, com um responsável, um período de duração e uma lista de hábitos. Os participantes registram o que fizeram em cada dia e podem consultar sua pontuação e o desempenho do grupo.
 
-Por enquanto, o projeto é o banco PostgreSQL e seus scripts SQL. Ainda não há uma interface web. O Docker serve para executar o PostgreSQL localmente.
+O projeto inclui o banco PostgreSQL e o app local **HabitArena**, com interface web conectada ao banco real. O Docker executa o PostgreSQL; Node.js serve a aplicação e executa SQL parametrizado pelo driver `pg`.
+
+## Usar o HabitArena
+
+Requer Node.js 22.9+ e o PostgreSQL do Docker acessível na porta 5432. Na raiz do projeto:
+
+```powershell
+npm install
+npm run db:seed
+npm run dev
+```
+
+Abra **http://127.0.0.1:3000**. O executor de carga via Node conecta diretamente ao PostgreSQL, sem depender do executável Docker no PATH. Em um banco já inicializado, ele preserva os dados e não repete a carga. A configuração local padrão é a mesma do Compose; para alterar, copie [.env.example](.env.example) para `.env`. O servidor escuta somente no endereço local.
+
+### Roteiro de apresentação
+
+1. Entre como **Beatriz Lima**, participante da competição **Foco nos Estudos**. A seleção de usuário é uma sessão de demonstração acadêmica, não autenticação por senha.
+2. Em **Registrar dia**, marque os hábitos cumpridos e informe uma comprovação. A aplicação chama `registrar_controle_diario`; os pontos, as execuções e a notificação são produzidos no banco. Confira o SQL, os parâmetros e os destinatários retornados.
+3. Abra **Notificações**, o histórico e o ranking para verificar os resultados persistidos. Repetir o mesmo usuário, competição e data gera o erro real de unicidade; data futura gera o erro do trigger.
+4. Troque para **Julia Costa**, líder de **Foco nos Estudos**. Edite um hábito e consulte o antes/depois em **Auditoria**. O usuário registrado no log é o usuário PostgreSQL (`habitos`), não a identidade escolhida na interface.
+5. Na gestão, cadastre hábitos e participantes ou envie uma notificação pela procedure. Criar uma competição torna seu criador o líder dela. A API verifica a propriedade em cada operação de gestão.
+6. No **Laboratório SQL**, execute as três views, as três funções e as consultas originais; confira SQL, resultados, tempo e mensagens `NOTICE`. O catálogo também mostra as definições dos objetos instalados, obtidas de `pg_catalog`.
+7. Insira uma leitura pela view `leituraV` com um hábito ainda sem leitura. A API executa o INSERT com `SET LOCAL ROLE coordenador_competicao`. Zero horas é rejeitado pelo `WITH CHECK OPTION`; usar um hábito que já possui leitura gera erro de chave primária.
+
+Os formulários usam os objetos SQL existentes; não foram adicionadas tabelas, funções, procedures ou triggers. Falhas e penalidades **não são aplicadas automaticamente** pelo banco atual. A imagem de comprovação é um caminho opcional, não um upload. Justificativas podem ser inseridas para registros próprios, respeitando a unicidade por controle.
+
+### Carga executada e problemas nos scripts originais
+
+A carga básica, os objetos e as chamadas de exemplo foram executados no banco local. O exemplo da Julia já registra o dia atual; use outro participante para demonstrar um novo registro.
+
+- [04_indices.sql](sql/04_indices.sql) cria `idx_participacao_competicao` uma única vez.
+- [10_carga_rica.sql](sql/10_carga_rica.sql) usa o código 31 para o primeiro hábito rico, evitando o conflito com o código 16 da carga básica; as referências associadas e a sequência `SERIAL` foram atualizadas. A carga rica é opcional e só deve ser executada ao criar o banco do zero, nunca sobre um banco já populado.
+- O banco é **PostgreSQL**, não Microsoft SQL Server/SSMS. Uma migração exigiria reescrever os objetos PL/pgSQL.
+
+### Verificação
+
+```powershell
+npm test
+```
+
+Os testes usam o PostgreSQL configurado: verificam procedure, funções, notificações, auditoria, rejeição de data futura, inserção pela role na view e todas as consultas do catálogo. As fixtures são revertidas com `ROLLBACK` (sequências podem avançar, comportamento normal do PostgreSQL). Os testes HTTP verificam sessão, CSRF, ausência de senhas nas respostas e bloqueio de alteração por não líder.
+
+O laboratório executa somente consultas previamente cadastradas, não SQL arbitrário. As views e relatórios globais ficam disponíveis aos dois perfis para apresentação acadêmica. As ações de gestão são restritas ao líder da competição, e registro/justificativa usam a identidade da sessão. Não há serviço de autenticação de produção.
 
 ## O que está implementado
 
@@ -59,7 +101,7 @@ Essa etapa é para um banco vazio. Repetir a carga depois vai dar erro porque as
 .\scripts\alimentar-banco.ps1
 ```
 
-Esse comando usa a mesma sequência do script principal e inclui [10_carga_rica.sql](sql/10_carga_rica.sql) entre os inserts básicos e os triggers. A carga rica fica separada dos demais arquivos e contém usuários, competições, participações, notificações, hábitos, exercícios, controles, falhas e sanções adicionais.
+Esse comando usa a mesma sequência do script principal e inclui [10_carga_rica.sql](sql/10_carga_rica.sql) entre os inserts básicos e os triggers. A carga rica fica separada dos demais arquivos e contém usuários, competições, participações, notificações, hábitos, exercícios, controles, falhas e sanções adicionais. Os scripts precisam ser executados em um banco vazio; a criação da role de coordenador pode ser repetida entre bancos no mesmo cluster.
 
 Depois disso, as consultas de [03_consultas.sql](sql/03_consultas.sql) podem ser executadas. A numeração dos arquivos organiza os assuntos, mas a ordem de execução é controlada pelos scripts PowerShell. O arquivo de consultas não entra na criação automática.
 
@@ -115,7 +157,7 @@ As validações de data dependem dos triggers. A procedure calcula os totais, ma
 
 ## Auditoria e permissões
 
-A auditoria registra alterações nos hábitos quando algum valor realmente muda. O usuário salvo no histórico é o usuário conectado ao PostgreSQL, não necessariamente o participante da aplicação.
+A auditoria registra todo `UPDATE` de hábito, inclusive quando os valores são mantidos. O usuário salvo no histórico é o usuário conectado ao PostgreSQL, não necessariamente o participante da aplicação.
 
 A role `coordenador_competicao` pode inserir pela view de leitura e consultar as views de ranking e desempenho. Para inserir uma leitura, o hábito correspondente já precisa existir. A role é criada sem senha; um administrador pode demonstrar seus acessos com `SET ROLE coordenador_competicao` e voltar ao usuário anterior com `RESET ROLE`.
 
@@ -140,7 +182,7 @@ docker compose exec -T postgres psql -X -U habitos -d habitos_testes --file=/sql
 
 O primeiro comando só precisa ser executado uma vez. O segundo pode ser repetido, pois o teste desfaz suas alterações e deixa o banco vazio. Use uma conta administradora e o banco separado indicado no comando. O arquivo usa comandos do `psql`, como `\ir`, para carregar os outros scripts.
 
-Os testes foram escritos, mas ainda precisam ser executados no PostgreSQL para confirmar os resultados.
+O roteiro SQL descrito nesta seção depende da presença do arquivo de testes citado. Os testes de integração implementados em [tests/](tests/) foram executados no PostgreSQL real com `npm test`.
 
 ## Decisões do modelo
 
@@ -160,8 +202,8 @@ Os testes foram escritos, mas ainda precisam ser executados no PostgreSQL para c
 
 ![Modelo lógico](docs/modelo-logico.jpeg)
 
-## Próxima etapa: interface
+## Arquitetura da interface
 
-Uma possibilidade é fazer as telas com HTML, CSS e JavaScript e usar um servidor Node.js com Express e pg para acessar o PostgreSQL. O navegador enviaria as requisições ao servidor, que executaria as consultas no banco local.
+O navegador usa HTML, CSS e JavaScript em [public/](public/). O servidor [server/index.js](server/index.js) oferece a API Express; [server/db.js](server/db.js) configura o pool PostgreSQL. O catálogo em [server/catalog.js](server/catalog.js) lê as consultas do arquivo SQL original.
 
-Para a apresentação, as primeiras telas poderiam ser seleção de usuário, lista de competições, registro diário e ranking. Essa interface ainda não foi implementada.
+Cada gravação responde com o comando SQL parametrizado, parâmetros, mensagens e evidências dos efeitos observados. Nenhuma regra de pontuação ou de disparo de trigger é simulada no navegador.
