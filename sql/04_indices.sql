@@ -1,31 +1,24 @@
 -- Letra c 
--- (Facilita a busca de notificações recebidas por data_criacao)
-Create index idx_recebimento_data on recebimento(data_criacao);
--- (Facilita a busca da participação em uma competição)
-Create index idx_participacao_competicao on participacao(codigo_competicao);
+-- (Facilita a busca das notificações recebidas por determinado usuário.)
+Create index idx_recebimento_usuario on recebimento(codigo_usuario);
 
--- (Facilita o cálculo da média de pontos dos controles de uma competição na subconsulta de pontuação acima da média.)
--- codigo_competicao vem primeiro porque é o filtro de igualdade da subconsulta.
--- pontos_participante vem depois porque é o valor usado no AVG e fica disponível no próprio índice.
--- Isso pode permitir index-only scan, dependendo da visibilidade das linhas; não elimina a leitura dos pontos da competição.
--- O UNIQUE existente é (codigo_usuario, codigo_competicao, data), com outra coluna inicial e sem os pontos.
--- Não criar também um índice simples em codigo_competicao sem demonstrar necessidade: este composto já possui esse prefixo.
--- A consulta acima da média retorna agora codigo_usuario, conforme a correção registrada em docs/corrigir.md.
+-- (Facilita a busca dos hábitos vinculados a determinada competição.)
+Create index idx_habito_competicao on habito(codigo_competicao);
+
+-- (Facilita o cálculo da média de pontuação dos registros diários de uma competição. O índice composto utiliza
+-- o código da competição como filtro e disponibiliza os pontos utilizados no cálculo da média.)
 Create index idx_controle_competicao_pontos on controle_diario(codigo_competicao, pontos_participante);
 
 -- Acelera a busca das execuções de cada controle no percentual de cumprimento; a PK começa por codigo_habito.
 Create index idx_execucao_controle on execucao_habito(codigo_controle_diario);
 
--- Filtro BETWEEN por data na consulta de notificações recebidas.
--- idx_recebimento_usuario não atende diretamente ao intervalo de datas sem filtro de usuário.
--- Create index idx_recebimento_data on recebimento(data_criacao);
 -- letra c
 /*
-Antes da criação do índice, o PostgreSQL utilizou `Hash Join` para relacionar as tabelas e `Seq Scan` para percorrer os registros, 
-apresentando custo estimado de 16.44..32.22 e tempo de execução de 0,087 ms. Após a criação do índice, o plano permaneceu igual, 
-com tempo de execução de 0,193 ms. 
-O índice não foi utilizado, pois a consulta filtra os registros pela data de criação, enquanto o índice foi criado sobre o código do usuário. 
-Além disso, a pequena quantidade de registros pode tornar a leitura sequencial mais vantajosa.
+Antes da criação do índice, o PostgreSQL utilizou Hash Join ara relacionar as tabelas e Seq Scan para percorrer os registros,
+apresentando custo estimado de 16.44..32.22 e tempo de execução de 0,087 ms.
+Após a criação do índice, o plano permaneceu igual, com tempo de execução de 0,193 ms. O índice criado sobre codigo_usuario
+não atende diretamente ao filtro por data_criacao, embora possa auxiliar na junção entre as tabelas.
+Além disso, a pequena quantidade de registros pode tornar a leitura sequencial mais vantajosa para o PostgreSQL.
 */
 Explain
 Select u.nome_usuario, n.descricao_notificacao
@@ -87,12 +80,13 @@ ORDER BY c.codigo_competicao, h.nome_habito;
 
 
 /*
-Antes da criação do índice composto, o PostgreSQL utilizou `Hash Right Semi Join`, `Seq Scan` e uma subconsulta com `Aggregate` 
-para calcular a média de pontuação de cada competição, apresentando tempo de execução de 0,241 ms. 
-Após a criação do índice, o plano passou a utilizar `Hash Semi Join`, mantendo as varreduras sequenciais
-e o cálculo da média por subconsulta, com tempo de execução de 0,309 ms. 
-Portanto, não foi identificada melhoria de desempenho decorrente da utilização do índice,
-possivelmente devido ao pequeno volume de registros da tabela.
+Antes da criação do índice composto, o PostgreSQL utilizou Hash Right Semi Join, Seq Scan e uma subconsulta com Aggregate 
+para calcular a média de pontuação de cada competição, apresentando custo estimado de 14.50..1152.64 e tempo de execução de 0,241 ms.
+Após a criação do índice, o plano passou a utilizar Hash Semi Join, mantendo as varreduras sequenciais e o cálculo da média por
+subconsulta. O custo estimado passou para 17.93..30.51, com tempo de execução de 0,309 ms.
+Apesar da redução do custo estimado, não foi identificada melhoria de desempenho decorrente da utilização do índice,
+pois ele não foi utilizado. A escolha pela varredura sequencial pode estar relacionada ao pequeno volume de registros.
+A diferença nos custos pode estar associada à atualização das estatísticas do banco de dados.
 */
 Explain
 SELECT u.nome_usuario
