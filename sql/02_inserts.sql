@@ -31,7 +31,7 @@ Insert into Competicao(nome_competicao, limite_registro_retroativo, data_inicio,
     ('Vida Saudável', 1, '2026-08-01', '2026-08-31', 10, 2),
     ('Rotina Produtiva', 3, '2026-09-01', '2026-09-30', 5, 3),
     ('Desafio Sem Açúcar', 1, '2026-10-01', '2026-10-21', 15, 4),
-    ('Foco nos Estudos', 2, '2026-11-01', '2026-11-30', 8, 5);
+	('Foco nos Estudos', 2, '2026-11-01', '2026-12-03', 8, 5);
 
 INSERT INTO Participacao(codigo_usuario, codigo_competicao, status_de_participacao, data_entrada) VALUES
     -- Usuários da competição 1

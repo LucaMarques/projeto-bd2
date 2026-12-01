@@ -30,45 +30,6 @@ Create or replace TRIGGER tg_habito_update
     FOR each row
     EXECUTE FUNCTION log_habito_update();
 
--- Trigger para garantir que os hábitos registrados como executados pertençam à mesma competição do controle diário associado - MARI
-Create or replace function verificar_competicao_habito()
-RETURNS TRIGGER 
-LANGUAGE plpgsql
-AS $$
-DECLARE 
-    v_competicao_habito INTEGER;
-    v_competicao_controle INTEGER;
-BEGIN
-    BEGIN 
-	    Select codigo_competicao
-	    Into strict v_competicao_habito
-	    From habito
-    Where codigo_habito = new.codigo_habito FOR SHARE;
-	
-	    Select codigo_competicao
-	    Into strict v_competicao_controle 
-	    From controle_diario
-    Where codigo_controle_diario = new.codigo_controle_diario FOR SHARE;
-	
-	    IF v_competicao_habito <> v_competicao_controle THEN
-	        RAISE EXCEPTION 'Erro: hábito e controle diário pertencem a competições diferentes.';
-	    END IF;
-	EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            RAISE EXCEPTION 'Erro: hábito ou controle diário não encontrado.';
-        WHEN OTHERS THEN
-			RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
-    END;
-
-    RETURN NEW;
-END;
-$$;
-
-Create or replace TRIGGER trg_verificar_competicao_habito
-    BEFORE INSERT OR UPDATE ON execucao_habito
-    FOR EACH ROW
-    EXECUTE FUNCTION verificar_competicao_habito();
-
 -- FOR SHARE bloqueia alterações/exclusões concorrentes das linhas consultadas
 -- até o fim da transação, mantendo a competição estável durante a validação.
 CREATE OR REPLACE FUNCTION impedir_troca_competicao_com_execucoes()

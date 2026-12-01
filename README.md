@@ -54,13 +54,10 @@ As consultas e views mostram ranking, pontos ganhos e perdidos e percentual de c
 
 Os triggers cuidam de algumas regras ao gravar dados:
 
-- Conferem se o hábito e o controle diário pertencem à mesma competição.
 - Impedem a troca de competição de um hábito ou controle que já tenha execuções registradas.
 - Validam a data do registro: ela precisa estar dentro do período da competição, não pode ser futura e deve respeitar o limite de dias retroativos.
 - Notificam os participantes ativos quando um controle diário é finalizado.
 - Guardam as alterações dos hábitos em um histórico, incluindo nome, descrição, competição e usuário do banco que fez a mudança.
-
-Convites, aplicação automática de penalidades, notificações de alterações feitas pelo líder e feed de atividades ainda ficam para uma próxima etapa. Ter as tabelas de falhas e penalidades não significa que o banco já gere esses registros sozinho.
 
 ## Onde fica cada parte
 

@@ -10,15 +10,12 @@ Create index idx_participacao_competicao on participacao(codigo_competicao);
 -- Isso pode permitir index-only scan, dependendo da visibilidade das linhas; não elimina a leitura dos pontos da competição.
 -- O UNIQUE existente é (codigo_usuario, codigo_competicao, data), com outra coluna inicial e sem os pontos.
 -- Não criar também um índice simples em codigo_competicao sem demonstrar necessidade: este composto já possui esse prefixo.
--- A consulta acima da média retorna agora codigo_usuario, conforme a correção registrada em docs/corrigir.md.
 Create index idx_controle_competicao_pontos on controle_diario(codigo_competicao, pontos_participante);
 
 -- Acelera a busca das execuções de cada controle no percentual de cumprimento; a PK começa por codigo_habito.
 Create index idx_execucao_controle on execucao_habito(codigo_controle_diario);
 
 -- Filtro BETWEEN por data na consulta de notificações recebidas.
--- idx_recebimento_usuario não atende diretamente ao intervalo de datas sem filtro de usuário.
--- Create index idx_recebimento_data on recebimento(data_criacao);
 -- letra c
 /*
 Antes da criação do índice, o PostgreSQL utilizou `Hash Join` para relacionar as tabelas e `Seq Scan` para percorrer os registros, 
