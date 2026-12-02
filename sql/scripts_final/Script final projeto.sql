@@ -667,17 +667,18 @@ Where not exists (
     Where eh.codigo_habito = h.codigo_habito and eh.habito_foi_realizado = True
 );
 
--- (Exibe o histórico de falhas do usuário 1 na competição 1, incluindo falhas sem penalidade associada) REFAZER precisa ser dentro do contexto das consultas da questao iii
-Select u.nome_usuario AS "Usuário", c.nome_competicao AS "Competição", f.data_falha AS "Data da falha",
-       f.qtd_habitos_nao_realizados AS "Quantidade de hábitos não realizados", f.pontos_perdidos AS "Pontos perdidos",
-       pe.nome_penalidade AS "Penalidade", pe.descricao_penalidade AS "Descrição da penalidade"
-From usuario u join controle_diario cd on cd.codigo_usuario = u.codigo_usuario
-               join competicao c on c.codigo_competicao = cd.codigo_competicao
-               join falha f on f.codigo_controle_diario = cd.codigo_controle_diario
-               left outer join sancao s on s.codigo_falha = f.codigo_falha
-               left outer join penalidade pe on pe.codigo_penalidade = s.codigo_penalidade
-Where u.codigo_usuario = 1 AND c.codigo_competicao = 1
-Order by f.data_falha, f.codigo_falha, pe.codigo_penalidade;
+-- Reescrita da consulta de usuários com falhas (2.a.iii).
+-- A original usa IN. EXISTS verifica se há uma falha em algum controle do usuário,
+-- sem repetir o usuário quando ele tem mais de uma falha.
+Select u.nome_usuario AS "Usuário", u.email_usuario AS "Email"
+From usuario u
+Where exists (
+    Select 1
+    From controle_diario cd
+    Join falha f on f.codigo_controle_diario = cd.codigo_controle_diario
+    Where cd.codigo_usuario = u.codigo_usuario
+)
+Order by u.nome_usuario;
 
 -- Letra c
 
