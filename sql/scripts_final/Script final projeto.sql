@@ -491,33 +491,41 @@ Insert into Sancao(codigo_penalidade, codigo_falha) VALUES
     (3, 7),
     (1, 10);
 
+-- (Atualiza o nome da participante de código 1.)
 -- Updates
 Update Usuario
 Set nome_usuario = 'Mariana Oliveira'
 Where codigo_usuario = 1;
 
+-- (Amplia para cinco dias o prazo de registro retroativo da competição 1.)
 Update Competicao
 Set limite_registro_retroativo = 5
 Where codigo_competicao = 1;
 
+-- (Desativa a participação do usuário 2 na competição 1, preservando seu histórico.)
 Update Participacao
 Set status_de_participacao = FALSE
 Where codigo_usuario = 2 and codigo_competicao = 1;
 
+-- (Define a meta diária de leitura do hábito 1.)
 Update Habito
 Set descricao_habito = 'Realizar leitura durante 30 minutos diariamente'
 Where codigo_habito = 1;
 
+-- (Exclui o telefone de código 3 sem remover o usuário.)
 -- Deletes
 Delete from Telefone
 Where codigo_telefone = 3;
 
+-- (Exclui a categoria de exercício de código 4.)
 Delete from Categoria_exercicio
 Where codigo_categoria = 4;
 
+-- (Exclui a justificativa de código 2 sem apagar o controle diário.)
 Delete from Justificativa
 Where codigo_justificativa = 2;
 
+-- (Confere os dados das tabelas após as inserções, atualizações e exclusões.)
 Select * from Usuario;
 Select * from Telefone;
 Select * from Competicao;
@@ -1203,8 +1211,7 @@ Create or replace TRIGGER tg_habito_update
     EXECUTE FUNCTION log_habito_update();
 
 
--- FOR SHARE bloqueia alterações/exclusões concorrentes das linhas consultadas
--- até o fim da transação, mantendo a competição estável durante a validação.
+-- Justificativa: preservar o vínculo entre o hábito e o controle diário na competição em que ocorreu a execução.
 CREATE OR REPLACE FUNCTION impedir_troca_competicao_com_execucoes()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -1222,10 +1229,12 @@ BEGIN
     RETURN NEW;
 END$$;
 
+-- (Impede transferir um hábito para outra competição depois de registrar execuções.)
 CREATE OR REPLACE TRIGGER trg_impedir_troca_competicao_habito
 BEFORE UPDATE OF codigo_competicao ON habito
 FOR EACH ROW EXECUTE FUNCTION impedir_troca_competicao_com_execucoes();
 
+-- (Impede transferir um controle diário para outra competição quando já existem execuções associadas.)
 CREATE OR REPLACE TRIGGER trg_impedir_troca_competicao_controle
 BEFORE UPDATE OF codigo_competicao ON controle_diario
 FOR EACH ROW EXECUTE FUNCTION impedir_troca_competicao_com_execucoes();
