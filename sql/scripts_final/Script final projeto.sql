@@ -671,38 +671,38 @@ From usuario u join controle_diario cd on cd.codigo_usuario = u.codigo_usuario
 Where u.codigo_usuario = 1 AND c.codigo_competicao = 1
 Order by f.data_falha, f.codigo_falha, pe.codigo_penalidade;
 
-Select * From ranking_competicaoV;
-SELECT calcular_pontuacao_competicao(1, 1);
+-- Letra c
 
--- (Exibe o desempenho dos participantes por competição)
-Select * From desempenho_participanteV
-Order by "Código da competição", "Pontuação final" DESC, "Código do usuário";
-
--- (Calcula os pontos perdidos e o percentual de cumprimento do usuário 1 na competição 1)
-Select calcular_pontos_perdidos_competicao(1, 1);
-Select calcular_percentual_cumprimento(1, 1);
-
--- Letra c 
--- (Facilita a busca das notificações recebidas por determinado usuário.)
+-- Facilita a busca das notificações recebidas por determinado usuário e pode auxiliar nas junções com a tabela usuario.
 Create index idx_recebimento_usuario on recebimento(codigo_usuario);
 
--- (Facilita a busca dos hábitos vinculados a determinada competição.)
+-- Facilita a busca das notificações recebidas em determinado intervalo de datas, auxiliando na filtragem da consulta 1.
+Create index idx_recebimento_data on recebimento(data_criacao);
+
+-- Facilita a busca dos hábitos vinculados a determinada competição.
 Create index idx_habito_competicao on habito(codigo_competicao);
 
--- (Facilita o cálculo da média de pontuação dos registros diários de uma competição. O índice composto utiliza
--- o código da competição como filtro e disponibiliza os pontos utilizados no cálculo da média.)
+-- Auxilia no acesso às colunas utilizadas no agrupamento e no cálculo da quantidade de hábitos realizados e não realizados.
+Create index idx_execucao_habito_realizado on execucao_habito(codigo_habito, habito_foi_realizado);
+
+-- Facilita o cálculo da média de pontuação dos registros diários de uma competição. O índice composto utiliza o código da
+-- competição como filtro e disponibiliza os pontos utilizados no cálculo da média.
 Create index idx_controle_competicao_pontos on controle_diario(codigo_competicao, pontos_participante);
 
--- Acelera a busca das execuções de cada controle no percentual de cumprimento; a PK começa por codigo_habito.
+-- Facilita a busca das execuções associadas a determinado controle diário, pois a chave primária composta começa
+-- pela coluna codigo_habito.
 Create index idx_execucao_controle on execucao_habito(codigo_controle_diario);
 
 -- letra c
 /*
-Antes da criação do índice, o PostgreSQL utilizou Hash Join ara relacionar as tabelas e Seq Scan para percorrer os registros,
-apresentando custo estimado de 16.44..32.22 e tempo de execução de 0,087 ms.
-Após a criação do índice, o plano permaneceu igual, com tempo de execução de 0,193 ms. O índice criado sobre codigo_usuario
-não atende diretamente ao filtro por data_criacao, embora possa auxiliar na junção entre as tabelas.
-Além disso, a pequena quantidade de registros pode tornar a leitura sequencial mais vantajosa para o PostgreSQL.
+Antes da criação dos índices, o PostgreSQL utilizou Hash Join para relacionar as tabelas e Seq Scan para percorrer os registros,
+apresentando custo estimado de 191.23..2346.05 e tempo de execução de 10,316 ms.
+Após a criação do índice idx_recebimento_data, o PostgreSQL passou a utilizar Bitmap Index Scan e Bitmap Heap Scan na tabela recebimento.
+O custo estimado passou para 432.20..1328.48, com tempo de execução de 8,711 ms.
+Houve uma redução de aproximadamente 43,37% no custo total estimado e de 15,56% no tempo de execução.
+Após a criação do segundo índice, idx_recebimento_usuario, o plano de execução permaneceu igual, com tempo de execução de 7,723 ms.
+Entretanto, o segundo índice não foi utilizado, e a redução adicional do tempo pode estar relacionada ao aproveitamento dos dados em cache.
+Conclui-se que o índice sobre data_criacao foi mais adequado para a consulta, pois atende diretamente à condição de filtragem.
 */
 Explain
 Select u.nome_usuario, n.descricao_notificacao
@@ -717,12 +717,15 @@ From usuario u join recebimento r on u.codigo_usuario = r.codigo_usuario
 Where r.data_criacao between '2026-08-31' AND '2026-10-31';
 
 /*
-Antes da criação do índice, o PostgreSQL utilizou `Seq Scan`, `HashAggregate` e `Hash Join` para calcular e relacionar os 
-registros de execução dos hábitos, finalizando com uma ordenação (`Sort`). O custo estimado foi de 77.42..77.46,
-com tempo de execução de 3,511 ms. Após a criação do índice, o plano manteve as mesmas operações,
-mas o custo estimado passou para 21.64..21.68 e o tempo de execução foi de 0,352 ms. 
-Apesar da redução observada, não é possível atribuí-la diretamente ao índice, pois ele não foi utilizado. 
-A diferença pode estar relacionada à atualização das estatísticas e às condições de execução.
+Antes da criação dos índices, o PostgreSQL utilizou Seq Scan, Parallel Seq Scan, Partial HashAggregate, Finalize GroupAggregate
+e Hash Join para calcular e relacionar os registros de execução dos hábitos, finalizando com uma ordenação (Sort).
+O custo estimado foi de 6028.86..6042.02, com tempo de execução de 95,769 ms.
+Após a criação dos índices idx_habito_competicao e idx_execucao_habito_realizado, o plano de execução manteve
+as mesmas operações e o mesmo custo estimado, com tempo de execução de 80,654 ms.
+Apesar da redução de aproximadamente 15,78% no tempo de execução, não é possível atribuí-la diretamente aos índices, pois eles
+não foram utilizados no plano de execução.
+Como a consulta realiza agrupamentos e cálculos sobre todos os registros da tabela execucao_habito, sem uma condição
+de filtragem, o otimizador considerou a varredura sequencial paralela mais vantajosa.
 */
 Explain
 WITH resumo_habitos AS (
@@ -764,13 +767,17 @@ ORDER BY c.codigo_competicao, h.nome_habito;
 
 
 /*
-Antes da criação do índice composto, o PostgreSQL utilizou Hash Right Semi Join, Seq Scan e uma subconsulta com Aggregate 
-para calcular a média de pontuação de cada competição, apresentando custo estimado de 14.50..1152.64 e tempo de execução de 0,241 ms.
-Após a criação do índice, o plano passou a utilizar Hash Semi Join, mantendo as varreduras sequenciais e o cálculo da média por
-subconsulta. O custo estimado passou para 17.93..30.51, com tempo de execução de 0,309 ms.
-Apesar da redução do custo estimado, não foi identificada melhoria de desempenho decorrente da utilização do índice,
-pois ele não foi utilizado. A escolha pela varredura sequencial pode estar relacionada ao pequeno volume de registros.
-A diferença nos custos pode estar associada à atualização das estatísticas do banco de dados.
+Antes da criação do índice composto, o PostgreSQL utilizou Nested Loop Semi Join, Index Scan e uma subconsulta com Aggregate
+e Seq Scan para calcular a média de pontuação de cada competição.
+O custo estimado foi de 0.29..6596853.99, com tempo de execução de 54.653,990 ms.
+A subconsulta correlacionada foi executada 3.904 vezes, realizando varreduras sequenciais na tabela controle_diario.
+Após a criação do índice composto idx_controle_competicao_pontos, o PostgreSQL passou a utilizar Index Only Scan na subconsulta,
+permitindo localizar os registros da competição e acessar os valores utilizados no cálculo da média.
+O custo estimado passou para 0.29..128799.91, com tempo de execução de 409,247 ms.
+Houve uma redução de aproximadamente 98,05% no custo total estimado e de 99,25% no tempo de execução.
+A quantidade de acessos aos buffers compartilhados também foi reduzida de 2.043.819 para 25.635.
+Conclui-se que o índice composto contribuiu significativamente para a otimização da consulta, reduzindo o custo de acesso
+aos registros utilizados pela subconsulta correlacionada.
 */
 Explain
 SELECT u.nome_usuario
@@ -807,6 +814,8 @@ Create or replace view
 		Where horas_lidas > 0
 		With check option;
 
+Select * From leituraV;
+
 -- (Cria uma view que apresenta o ranking dos participantes das competições que possuem controles diários registrados, exibindo a data de entrada,
 -- a quantidade de hábitos realizados e não realizados, os pontos conquistados, os pontos perdidos e a pontuação final, em ordem decrescente
 -- de pontuação final.)
@@ -826,7 +835,7 @@ Create or replace view
 		Group by u.codigo_usuario, c.codigo_competicao, p.data_entrada
 		Order By SUM(cd.pontos_participante) - COALESCE(SUM(f.pontos_perdidos), 0) desc;
 
-
+Select * From ranking_competicaoV;
 
 -- (Cria uma view que apresenta o desempenho individual dos participantes em cada competição, incluindo aqueles que ainda não possuem registros
 -- de atividades. Exibe a situação da participação, a quantidade de dias registrados, a data do último registro, os hábitos realizados e não
@@ -862,6 +871,9 @@ Create or replace view
                                                             and rc.codigo_competicao = p.codigo_competicao
                         left outer join resumo_execucoes re on re.codigo_usuario = p.codigo_usuario
                                                             and re.codigo_competicao = p.codigo_competicao;
+
+Select * From desempenho_participanteV
+Order by "Código da competição", "Pontuação final" DESC, "Código do usuário";
 
 -- Letra e 
 -- (Cria um novo usuário denominado coordenador_competicao, com permissão de login, caso ainda não exista.)
@@ -973,6 +985,9 @@ BEGIN
     RETURN total;
 END$$;
 
+Select calcular_pontos_perdidos_competicao(1, 1);
+
+
 -- (Cria uma função que calcula o percentual de cumprimento dos hábitos de um participante em determinada competição.)
 -- Justificativa: permite acompanhar o desempenho individual do participante, considerando as execuções registradas.
 Create or replace function calcular_percentual_cumprimento(usuario INTEGER, competicao INTEGER)
@@ -997,6 +1012,8 @@ BEGIN
 
     RETURN percentual;
 END$$;
+
+Select calcular_percentual_cumprimento(1, 1);
 
 
 -- (Cria uma procedure que registra uma notificação de determinada competição e associa seu recebimento a um participante ativo.)
@@ -1073,7 +1090,7 @@ BEGIN
 END$$;
 
 
-CALL enviar_notificacao('Lembrete para registrar os hábitos', 1, 1);
+-- CALL enviar_notificacao('Lembrete para registrar os hábitos', 1, 1);
 
 -- (Cria uma procedure que registra o controle diário de um participante, incluindo as execuções dos hábitos da competição e a atualização
 -- da quantidade de hábitos cumpridos e da pontuação conquistada.)
