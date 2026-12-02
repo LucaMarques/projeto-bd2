@@ -16,7 +16,7 @@ Select * from Falha;
 Select * from Penalidade;
 Select * from Sancao;
 
--- Letra a - iii
+-- iii
 -- (Lista o nome dos usuários e a descrição das notificações que eles receberam entre '31/08/2026' e '31/10/2026')
 Select u.nome_usuario, n.descricao_notificacao
 From usuario u join recebimento r on u.codigo_usuario = r.codigo_usuario

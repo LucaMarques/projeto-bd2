@@ -22,9 +22,7 @@ BEGIN
         Where codigo_usuario = p_cod_usuario;
     EXCEPTION 
         WHEN NO_DATA_FOUND THEN
-            IF NOT FOUND THEN
-                RAISE EXCEPTION 'Erro: Usuário não encontrado.';
-            END IF;
+            RAISE EXCEPTION 'Erro: Usuário não encontrado.';
         WHEN OTHERS THEN 
             RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
     END;
@@ -36,9 +34,7 @@ BEGIN
         Where codigo_competicao = p_cod_competicao;
     EXCEPTION
         WHEN NO_DATA_FOUND THEN 
-            IF NOT FOUND THEN
-                RAISE EXCEPTION 'Erro: Competição não encontrada.';
-            END IF;
+            RAISE EXCEPTION 'Erro: Competição não encontrada.';
         WHEN OTHERS THEN 
             RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
     END;

@@ -1,75 +1,83 @@
--- Procedure que registra notificação, possui tratamento para verificação se o usuário e a competição existem
-Create or replace procedure enviar_notificacao(p_descricao VARCHAR, p_cod_competicao INTEGER, p_cod_usuario INTEGER)
+-- (Cria uma procedure que registra uma notificação de determinada competição e associa seu recebimento a um participante ativo.)
+-- Justificativa: permite enviar notificações individualmente, verificando a existência do usuário, da competição e sua participação.
+Create or replace procedure enviar_notificacao(
+    p_descricao VARCHAR,
+    p_cod_competicao INTEGER,
+    p_cod_usuario INTEGER
+)
 LANGUAGE plpgsql
 AS $$
 DECLARE
-	v_notificacao INTEGER;
-	v_status BOOLEAN;
-	v_cod_usuario INTEGER;
-	v_cod_competicao INTEGER;
+    v_notificacao INTEGER;
+    v_status BOOLEAN;
+    v_cod_usuario INTEGER;
+    v_cod_competicao INTEGER;
 BEGIN
-	BEGIN
-		Select codigo_usuario 
-		into strict v_cod_usuario 
-		from usuario 
-		where codigo_usuario = p_cod_usuario;
+    BEGIN
+        BEGIN
+            Select codigo_usuario
+            Into strict v_cod_usuario
+            From usuario
+            Where codigo_usuario = p_cod_usuario;
 
-		EXCEPTION 
-			WHEN NO_DATA_FOUND THEN
-				IF NOT FOUND THEN
-					RAISE NOTICE 'Erro: Usuário não encontrado.';
-				END IF;
-			WHEN OTHERS THEN 
-				RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
-	END;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE EXCEPTION 'Erro: Usuário não encontrado.';
+            WHEN OTHERS THEN
+                RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
+        END;
 
-	BEGIN
-		Select codigo_competicao
-		into strict v_cod_competicao
-		from competicao
-		where codigo_competicao = p_cod_competicao;
+        BEGIN
+            Select codigo_competicao
+            Into strict v_cod_competicao
+            From competicao
+            Where codigo_competicao = p_cod_competicao;
 
-		EXCEPTION 
-			WHEN NO_DATA_FOUND THEN 
-				IF NOT FOUND THEN
-					RAISE NOTICE 'Erro: Competição não encontrada';
-				END IF;
-			WHEN OTHERS THEN 
-				RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
-		
-	END;
-	
-	Select p.status_de_participacao INTO v_status
-	From participacao p
-	Where p.codigo_usuario = p_cod_usuario and p.codigo_competicao = p_cod_competicao; 
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE EXCEPTION 'Erro: Competição não encontrada.';
+            WHEN OTHERS THEN
+                RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
+        END;
 
-	IF v_status = TRUE THEN 
-		Insert into notificacao values(default, p_descricao, p_cod_competicao) returning codigo_notificacao into v_notificacao;
-		Insert into recebimento values(v_notificacao, p_cod_usuario, CURRENT_DATE);
-		RAISE NOTICE 'Notificação enviada com sucesso.';
-	ELSE 
-		RAISE NOTICE 'Usuário não participa ativamente da competição.';
-	END IF;
-	
-EXCEPTION 
-	WHEN unique_violation THEN 
-		RAISE EXCEPTION 'Erro: registro duplicado.';
-	WHEN foreign_key_violation THEN 
-		RAISE EXCEPTION 'Erro: usuário ou competição inválido.';
-	WHEN not_null_violation THEN
-		RAISE EXCEPTION 'Erro: campo obrigatório não informado!';
-	WHEN check_violation THEN
-		RAISE EXCEPTION 'Erro: alguma restrição CHECK foi violada!';
-	WHEN others THEN
-		RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
-	COMMIT;
+        Select p.status_de_participacao INTO v_status
+        From participacao p
+        Where p.codigo_usuario = p_cod_usuario
+          and p.codigo_competicao = p_cod_competicao;
+
+        IF NOT FOUND OR v_status IS NOT TRUE THEN
+            RAISE EXCEPTION 'Usuário não participa ativamente da competição.';
+        END IF;
+
+        Insert into notificacao (descricao_notificacao, codigo_competicao) values (p_descricao, p_cod_competicao)
+        Returning codigo_notificacao into v_notificacao;
+
+        Insert into recebimento (codigo_notificacao, codigo_usuario, data_criacao) values (v_notificacao, p_cod_usuario, CURRENT_DATE);
+
+    EXCEPTION
+        WHEN unique_violation THEN
+            RAISE EXCEPTION 'Erro: registro duplicado.';
+        WHEN foreign_key_violation THEN
+            RAISE EXCEPTION 'Erro: usuário ou competição inválido.';
+        WHEN not_null_violation THEN
+            RAISE EXCEPTION 'Erro: campo obrigatório não informado!';
+        WHEN check_violation THEN
+            RAISE EXCEPTION 'Erro: alguma restrição CHECK foi violada!';
+        WHEN others THEN
+            RAISE EXCEPTION 'Erro ao enviar notificação: %', SQLERRM;
+    END;
+
+    COMMIT;
+    RAISE NOTICE 'Notificação enviada com sucesso.';
 END$$;
 
 
 CALL enviar_notificacao('Lembrete para registrar os hábitos', 1, 1);
 
--- Cria um registro diário completo. Cada hábito cumprido vale 10 pontos,
--- Lembrar de instalar também 09_triggers.sql antes de chamar esta procedure.
+-- (Cria uma procedure que registra o controle diário de um participante, incluindo as execuções dos hábitos da competição e a atualização
+-- da quantidade de hábitos cumpridos e da pontuação conquistada.)
+-- Justificativa: centraliza o registro das atividades diárias, garantindo a consistência entre o controle diário e as execuções
+-- dos hábitos. Cada hábito cumprido corresponde a 10 pontos.
 CREATE OR REPLACE PROCEDURE registrar_controle_diario(
     p_codigo_usuario INTEGER,
     p_codigo_competicao INTEGER,
