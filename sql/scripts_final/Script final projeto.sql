@@ -586,7 +586,7 @@ Group by ce.codigo_categoria, ce.nome_categoria
 Having SUM(e.horas_exercitadas) > 10
 Order by SUM(e.horas_exercitadas) DESC;
 
--- (Lista os usuários que mais perderam mais de 5 pontos por falhas acumuladas, apresentando total de falhas e o total de pontos perdidos.)
+-- (Lista os usuários que perderam mais de 5 pontos por falhas acumuladas, apresentando total de falhas e o total de pontos perdidos.)
 Select u.nome_usuario, COUNT(f.codigo_falha) AS "Total falhas", SUM(f.pontos_perdidos) AS "Total de pontos perdidos"
 From usuario u join controle_diario c on u.codigo_usuario = c.codigo_usuario
 			   join falha f on f.codigo_controle_diario = c.codigo_controle_diario
@@ -704,14 +704,12 @@ Create index idx_execucao_controle on execucao_habito(codigo_controle_diario);
 
 -- letra c
 /*
-Antes da criação dos índices, o PostgreSQL utilizou Hash Join para relacionar as tabelas e Seq Scan para percorrer os registros,
-apresentando custo estimado de 191.23..2346.05 e tempo de execução de 10,316 ms.
-Após a criação do índice idx_recebimento_data, o PostgreSQL passou a utilizar Bitmap Index Scan e Bitmap Heap Scan na tabela recebimento.
-O custo estimado passou para 432.20..1328.48, com tempo de execução de 8,711 ms.
-Houve uma redução de aproximadamente 43,37% no custo total estimado e de 15,56% no tempo de execução.
-Após a criação do segundo índice, idx_recebimento_usuario, o plano de execução permaneceu igual, com tempo de execução de 7,723 ms.
-Entretanto, o segundo índice não foi utilizado, e a redução adicional do tempo pode estar relacionada ao aproveitamento dos dados em cache.
-Conclui-se que o índice sobre data_criacao foi mais adequado para a consulta, pois atende diretamente à condição de filtragem.
+Sem índices, o Postgres fez Seq Scan nas tabelas e usou Hash Join para cruzar os dados (custo de 191.23..2346.05 e tempo de 10,316 ms).
+Quando criei o idx_recebimento_data, o plano mudou para Bitmap Index Scan + Bitmap Heap Scan na tabela recebimento, 
+derrubando o custo máximo para 1328.48 e o tempo para 8,711 ms. 
+Já o segundo índice (idx_recebimento_usuario) acabou sendo ignorado pelo otimizador o plano ficou idêntico 
+e a leve queda no tempo (7,723 ms) provavelmente foi só efeito de cache. 
+No fim, o índice na data foi o que realmente resolveu por bater direto no filtro do WHERE.
 */
 Explain
 Select u.nome_usuario, n.descricao_notificacao
@@ -726,15 +724,12 @@ From usuario u join recebimento r on u.codigo_usuario = r.codigo_usuario
 Where r.data_criacao between '2026-08-31' AND '2026-10-31';
 
 /*
-Antes da criação dos índices, o PostgreSQL utilizou Seq Scan, Parallel Seq Scan, Partial HashAggregate, Finalize GroupAggregate
-e Hash Join para calcular e relacionar os registros de execução dos hábitos, finalizando com uma ordenação (Sort).
-O custo estimado foi de 6028.86..6042.02, com tempo de execução de 95,769 ms.
-Após a criação dos índices idx_habito_competicao e idx_execucao_habito_realizado, o plano de execução manteve
-as mesmas operações e o mesmo custo estimado, com tempo de execução de 80,654 ms.
-Apesar da redução de aproximadamente 15,78% no tempo de execução, não é possível atribuí-la diretamente aos índices, pois eles
-não foram utilizados no plano de execução.
-Como a consulta realiza agrupamentos e cálculos sobre todos os registros da tabela execucao_habito, sem uma condição
-de filtragem, o otimizador considerou a varredura sequencial paralela mais vantajosa.
+No cenário original, a consulta rodou com Seq Scan, Parallel Seq Scan e Hash Join para agrupar os hábitos, 
+terminando com um Sort (custo 6028.86..6042.02, tempo de 95,769 ms).
+Mesmo após criar idx_habito_competicao e idx_execucao_habito_realizado, o plano de execução e o custo não mudaram nada. 
+O tempo até caiu para 80,654 ms, mas não foi mérito dos índices, já que nem foram usados. 
+Como a CTE faz um agrupamento geral na tabela execucao_habito sem filtro (WHERE), 
+o Postgres achou mais barato fazer a varredura sequencial paralela do que percorrer índice.
 */
 Explain
 WITH resumo_habitos AS (
@@ -776,17 +771,11 @@ ORDER BY c.codigo_competicao, h.nome_habito;
 
 
 /*
-Antes da criação do índice composto, o PostgreSQL utilizou Nested Loop Semi Join, Index Scan e uma subconsulta com Aggregate
-e Seq Scan para calcular a média de pontuação de cada competição.
-O custo estimado foi de 0.29..6596853.99, com tempo de execução de 54.653,990 ms.
-A subconsulta correlacionada foi executada 3.904 vezes, realizando varreduras sequenciais na tabela controle_diario.
-Após a criação do índice composto idx_controle_competicao_pontos, o PostgreSQL passou a utilizar Index Only Scan na subconsulta,
-permitindo localizar os registros da competição e acessar os valores utilizados no cálculo da média.
-O custo estimado passou para 0.29..128799.91, com tempo de execução de 409,247 ms.
-Houve uma redução de aproximadamente 98,05% no custo total estimado e de 99,25% no tempo de execução.
-A quantidade de acessos aos buffers compartilhados também foi reduzida de 2.043.819 para 25.635.
-Conclui-se que o índice composto contribuiu significativamente para a otimização da consulta, reduzindo o custo de acesso
-aos registros utilizados pela subconsulta correlacionada.
+Essa era a consulta mais pesada: sem índice composto, o Postgres usou Nested Loop Semi Join com uma
+subconsulta correlacionada que rodou 3.904 vezes fazendo Seq Scan na controle_diario. 
+Resultado: custo batendo 6.596.853,99 e mais de 54 segundos (54.653,990 ms) de execução.
+Com o índice idx_controle_competicao_pontos, a subconsulta passou a usar Index Only Scan, lendo os dados direto do índice sem precisar ir na tabela.
+O tempo despencou de 54s para 409,247 ms (custo caiu para 128799.91) e os acessos a shared buffers caíram drasticamente, de 2.043.819 para 25.635.
 */
 Explain
 SELECT u.nome_usuario
@@ -912,8 +901,7 @@ ORDER BY table_schema, table_name, privilege_type;
 -- Letra f
 -- (Cria uma função que calcula o total de pontos conquistados por um participante em determinada competição, utilizando
 -- um cursor para percorrer seus registros diários.)
--- Justificativa: permite consultar os pontos perdidos por falhas,
--- sem multiplicar os valores pelas sanções associadas.
+-- Justificativa: permite calcular o total de pontos conquistados por um participante na competição a partir dos seus registros diários.
 Create or replace function calcular_pontuacao_competicao(p_cod_usuario INTEGER, p_cod_competicao INTEGER)
 RETURNS INTEGER
 LANGUAGE plpgsql
