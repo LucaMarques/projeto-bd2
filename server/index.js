@@ -48,10 +48,18 @@ async function leader(client,user,competition) { const {rowCount}=await client.q
 async function member(client,user,competition) { const {rowCount}=await client.query('SELECT 1 FROM competicao c LEFT JOIN participacao p ON p.codigo_competicao=c.codigo_competicao AND p.codigo_usuario=$2 WHERE c.codigo_competicao=$1 AND (c.codigo_usuario=$2 OR p.codigo_usuario IS NOT NULL)',[id(competition),user.codigo_usuario]); if(!rowCount)throw Object.assign(new Error('Você não participa desta competição.'),{status:403}); }
 async function execute(req,res,sql,params,action) {
   const client=await pool.connect(), notices=[], start=performance.now();
-  const listen=n=>notices.push(n.message);client.on('notice',listen);
+  let routineError;
+  const listen = notice => {
+    notices.push(notice.message);
+    if (notice.severity === 'NOTICE' && notice.code && notice.code !== '00000') {
+      routineError = notice;
+    }
+  };
+  client.on('notice',listen);
   try {
     await client.query('BEGIN');
     const result=await action(client);
+    if (routineError) throw routineError;
     await client.query('COMMIT');
     res.json({rows:result.rows||[],effects:result.effects||{},sql,params,notices,durationMs:Math.round((performance.now()-start)*100)/100});
   } catch(e) { await client.query('ROLLBACK'); res.status(e.status||400).json({error:e.message,code:e.code,sql,params,notices}); }

@@ -25,9 +25,16 @@ test('procedure registra, funções calculam, trigger notifica e auditoria guard
   assert.equal(log.nome_antigo,'Hábito teste');assert.equal(log.nome_novo,'Novo nome');
 }));
 test('trigger rejeita data futura e nenhuma gravação parcial sobrevive',()=>rollback(async c=>{
-  const {uid,cid,hid}=await fixture(c);await c.query('SAVEPOINT invalid');
-  await assert.rejects(c.query("CALL registrar_controle_diario($1::integer,$2::integer,CURRENT_DATE+1,'Data futura',ARRAY[$3::integer])",[uid,cid,hid]),/futura/);
-  await c.query('ROLLBACK TO SAVEPOINT invalid');
+  const {uid,cid,hid}=await fixture(c);
+  const notices = [];
+  const capture = notice => notices.push(notice);
+  c.on('notice', capture);
+  try {
+    await c.query("CALL registrar_controle_diario($1::integer,$2::integer,CURRENT_DATE+1,'Data futura',ARRAY[$3::integer])",[uid,cid,hid]);
+  } finally {
+    c.removeListener('notice', capture);
+  }
+  assert.ok(notices.some(n => n.code === 'P0001' && /futura/.test(n.message)));
   assert.equal((await c.query('SELECT * FROM controle_diario WHERE codigo_usuario=$1',[uid])).rowCount,0);
   assert.equal((await c.query('SELECT * FROM notificacao WHERE codigo_competicao=$1',[cid])).rowCount,0);
 }));

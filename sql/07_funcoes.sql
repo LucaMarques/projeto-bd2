@@ -57,7 +57,7 @@ END$$;
 
 -- Função com SUM para calcular os pontos perdidos pelo participante na competição 
 -- Justificativa: exibir a perda individual de pontos por falhas, sem multiplicá-la pelas sanções associadas.
--- Participação existente sem falhas retorna zero; participação inexistente gera erro.
+-- Participação existente sem falhas retorna zero; participação inexistente emite aviso e retorna NULL.
 Create or replace function calcular_pontos_perdidos_competicao(usuario INTEGER, competicao INTEGER)
 RETURNS BIGINT
 LANGUAGE plpgsql
@@ -70,7 +70,8 @@ BEGIN
         From participacao p
         Where p.codigo_usuario = usuario and p.codigo_competicao = competicao
     ) THEN
-        RAISE EXCEPTION 'Usuário não possui participação nesta competição.';
+        RAISE EXCEPTION 'Erro: usuário não participa desta competição.'
+            USING ERRCODE = 'P1003';
     END IF;
 
     Select COALESCE(SUM(f.pontos_perdidos), 0) INTO total
@@ -78,6 +79,12 @@ BEGIN
     Where cd.codigo_usuario = usuario and cd.codigo_competicao = competicao;
 
     RETURN total;
+EXCEPTION
+    WHEN SQLSTATE 'P1003' THEN
+        RAISE NOTICE '%', SQLERRM USING ERRCODE = SQLSTATE;
+        RETURN NULL;
+    WHEN OTHERS THEN
+        RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
 END$$;
 
 -- Função com justificativa semântica para o relatório de cumprimento de hábitos 
@@ -94,7 +101,8 @@ BEGIN
         From participacao p
         Where p.codigo_usuario = usuario and p.codigo_competicao = competicao
     ) THEN
-        RAISE EXCEPTION 'Usuário não possui participação nesta competição.';
+        RAISE EXCEPTION 'Erro: usuário não participa desta competição.'
+            USING ERRCODE = 'P1003';
     END IF;
 
     Select ROUND(100.0 * SUM(CASE WHEN eh.habito_foi_realizado = TRUE THEN 1 ELSE 0 END)
@@ -103,4 +111,10 @@ BEGIN
     Where cd.codigo_usuario = usuario and cd.codigo_competicao = competicao;
 
     RETURN percentual;
+EXCEPTION
+    WHEN SQLSTATE 'P1003' THEN
+        RAISE NOTICE '%', SQLERRM USING ERRCODE = SQLSTATE;
+        RETURN NULL;
+    WHEN OTHERS THEN
+        RAISE EXCEPTION 'Erro inesperado: %', SQLERRM;
 END$$;
